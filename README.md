@@ -8,7 +8,8 @@ tooling and the mod index; each mod is its own standalone repo under `mods/`.
 
 | Mod | Mod id | Loader | Purpose | Status |
 |---|---|---|---|---|
-| `DankRecipeTransfer` | `dank_recipe_transfer` | Forge 1.20.1 (47.4.10) | JEI/EMI "+" recipe transfer into vanilla crafting grids that also pulls from carried Dank Storage | 0.1.0, unreleased |
+| `DankRecipeTransfer` | `dank_recipe_transfer` | Forge 1.20.1 (47.4.10) | JEI/EMI "+" recipe transfer into vanilla crafting grids that also pulls from carried Dank Storage | 0.1.0, released (GitHub `v0.1.0`, pinned by the Evil Eye pack) |
+| `Roundwood` | `roundwood` | Forge 1.20.1 (47.4.10) | Round 2x2 wooden doors and round windows in 11 vanilla woods and 4 painted finishes | 0.1.0, unreleased |
 | `RedzCore` | `redzcore` | Forge 1.20.1 | Shared base mod, deliberately near-empty; only code used by two or more mods lands here | 0.1.0, unreleased |
 
 ## Layout

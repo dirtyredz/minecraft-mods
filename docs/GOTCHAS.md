@@ -18,3 +18,7 @@
   with the build; rerun it.
 - **A first GameTest run takes several minutes** (Forge sets up the dev server). Two runs at once
   contend for the same Gradle caches; run one at a time.
+- **Generated resources are source; the datagen cache is not.** Mods with datagen (Roundwood) check
+  in `src/generated/resources/` and package it. Its `.cache/` folder is ignored by the shared
+  `.gitignore` and excluded from the jar in `build.gradle`; regenerate with `./gradlew runData`
+  and commit the result with the code that produced it.
