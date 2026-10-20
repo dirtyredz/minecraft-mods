@@ -1,0 +1,42 @@
+# Minecraft mods (dirtyredz)
+
+Workspace for generic Minecraft Forge 1.20.1 mods by dirtyredz. The mods are not tied to any one
+modpack; the Evil Eye pack consumes them, and other packs can too. The root repo holds docs, shared
+tooling and the mod index; each mod is its own standalone repo under `mods/`.
+
+## Mod index
+
+| Mod | Mod id | Loader | Purpose | Status |
+|---|---|---|---|---|
+| `DankRecipeTransfer` | `dank_recipe_transfer` | Forge 1.20.1 (47.4.10) | JEI/EMI "+" recipe transfer into vanilla crafting grids that also pulls from carried Dank Storage | 0.1.0, unreleased |
+| `RedzCore` | `redzcore` | Forge 1.20.1 | Shared base mod, deliberately near-empty; only code used by two or more mods lands here | 0.1.0, unreleased |
+
+## Layout
+
+Two layers of git:
+
+- **Root repo** (this one): README, docs, `tools/`. It ignores `mods/`.
+- **`mods/<Name>/`**: one standalone git repo per mod, with its own release process. Each builds when
+  cloned alone.
+
+## Building a mod
+
+```
+cd mods/<Name>
+./gradlew test build          # bash
+.\gradlew.bat test build      # PowerShell
+```
+
+The release jar is `build/libs/<mod_id>-1.20.1-<version>.jar`, reobfuscated. The Java 17 toolchain is
+auto-provisioned by the foojay resolver; the first build downloads Minecraft, Forge and the JDK.
+
+## Shared tooling
+
+- `tools/mod-template/` holds the canonical shared files (Gradle wrapper, `.gitattributes`, `.gitignore`).
+- `tools/sync-mod-files.ps1` copies them byte-identical into every mod; `-Check` fails on drift.
+
+## Conventions
+
+- Commit identity: `dirtyredz <7119499+dirtyredz@users.noreply.github.com>`.
+- The version lives only in each mod's `gradle.properties` as `mod_version`.
+- Never commit `build/`, `run/` or jars.

@@ -1,0 +1,22 @@
+# Each mod under mods/ is its own git repo, tracked separately.
+# This root repo only tracks docs, shared tooling and the mod index in README.md.
+mods/
+
+# Packaged release output
+dist/
+
+# Structure-review gate state
+.structure-review-pending*
+.structure-review-paused
+
+# Docket local state
+.docket/
+
+# Claude Code: machine-local settings and transient worktrees
+.claude/settings.local.json
+.claude/worktrees/
+
+# OS cruft
+Thumbs.db
+Desktop.ini
+.DS_Store
