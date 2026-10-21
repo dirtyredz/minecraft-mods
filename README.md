@@ -9,7 +9,7 @@ tooling and the mod index; each mod is its own standalone repo under `mods/`.
 | Mod | Mod id | Loader | Purpose | Status |
 |---|---|---|---|---|
 | `DankRecipeTransfer` | `dank_recipe_transfer` | Forge 1.20.1 (47.4.10) | JEI/EMI "+" recipe transfer into vanilla crafting grids that also pulls from carried Dank Storage | 0.1.0, released (GitHub `v0.1.0`, pinned by the Evil Eye pack) |
-| `Roundwood` | `roundwood` | Forge 1.20.1 (47.4.10) | Round 2x2 single-leaf hobbit doors (animated swing, block camouflage for the corners) and round pane windows in 11 vanilla woods and 4 painted finishes | 0.3.0, local candidate (unreleased) |
+| `Roundwood` | `roundwood` | Forge 1.20.1 (47.4.10) | Round 2x2 single-leaf hobbit doors (full-height boards, animated swing, block camouflage for the corners), round pane windows and round 2x2 trim frames (wood or radial brick) in 11 vanilla woods and 4 painted finishes | 0.4.0, local candidate (unreleased) |
 | `HerbalWitch` | `herbalwitch` | Forge 1.20.1 (47.4.10) | Woodland herbal witchcraft with a coordinated cottage furniture catalogue; Milestone 1 is a five-piece furniture art spike in 18 finishes | 0.1.0-dev.1, private development (unreleased; no GitHub repo) |
 | `RedzCore` | `redzcore` | Forge 1.20.1 | Shared base mod, deliberately near-empty; only code used by two or more mods lands here | 0.1.0, unreleased |
 
