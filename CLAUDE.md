@@ -32,3 +32,28 @@ and never lists a nested repo's internals.
   only once it actually uses it.
 - **Versioning:** `mod_version` in the mod's `gradle.properties` only.
 - Never commit `build/`, `run/` or jars.
+- **Job artifacts** (dispatch prompts, plans, previews, logs, owner screenshots) go in
+  `~/projects/artifacts/minecraft-mods/jobs/<YYYY-MM-DD-task>/`, never in this repo.
+  Jobs before 2026-10-21 are under `artifacts/evil-eye-pack/jobs/`.
+
+## Owner preferences (workspace-wide)
+
+Mod development happens here; this file and each mod's CLAUDE.md/docs are where lessons and
+preferences are recorded, not the Evil Eye pack repo (which only consumes jars).
+
+- **Logs are the agent's job.** Never ask the owner to check or send logs. After a reported in-game
+  issue, read the trial instance's logs (`<instance>/.minecraft/logs/latest.log`, crash reports)
+  before guessing or dispatching.
+- **The owner verifies in game; agents verify headless.** Hand over with a short list of what to
+  look at, and read their feedback screenshots carefully: each one is a concrete defect.
+- **No sneak-click mechanics for placement.** Prefer Hammer-style targeting: an overlay on the aimed
+  face shows where the block will land, and the preview always matches the result (shared,
+  unit-tested math for overlay and placement).
+- **Consistent detail.** Every state of a block gets the same level of detail as its showcase
+  state (e.g. every herb growth stage is cube-built 3D like the mature plant, not a flat sprite).
+- **One material palette per set.** A furniture set shares one wood (Herbal Witch: the armchair's
+  dark wood); don't mix in light or orange woods.
+- **Fixes come with a guard.** A visual regression (z-fighting, lost blockstate, texture bleed) gets
+  a cheap automated check so it cannot return.
+- **Time is never a factor** in recommendations; pick the better result, not the faster one.
+- Sole dev, no pull requests: merge straight to `main`. Pushes and reviews need the owner's go-ahead.
