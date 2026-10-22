@@ -24,3 +24,13 @@
   in `src/generated/resources/` and package it. Its `.cache/` folder is ignored by the shared
   `.gitignore` and excluded from the jar in `build.gradle`; regenerate with `./gradlew runData`
   and commit the result with the code that produced it.
+- **Long suites run on build-host, not locally.** `tools/build-host-test.ps1` pushes a committed ref (uncommitted
+  changes are not tested) to a bare repo on build-host over SSH and runs `G:\mods-ci\run-suite.ps1` there:
+  one job at a time (queued), BelowNormal priority, Temurin 17 + Node 22, results in
+  `G:\mods-ci\logs\<id>.result`. build-host also runs the owner's Plex server and the command-deck runner:
+  never touch `E:\`, `G:\Work`, `G:\ci`, `C:\ProgramData\CommandDeckCI\`, the Plex task or the
+  `cd-ci` account, and never change the machine PATH or Defender exclusions. The ssh login is an
+  elevated admin token; remote PowerShell is 5.1, so send scripts with `-EncodedCommand`/`scp`, not
+  inline quoting. Jobs started inside an SSH session die on disconnect unless launched through
+  `Win32_Process.Create` (what `run-suite.ps1 -Detach` does). Layout and details:
+  `tools/build-host/README.md` (mirrors `G:\mods-ci\README.md`).

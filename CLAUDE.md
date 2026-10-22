@@ -21,6 +21,8 @@ and never lists a nested repo's internals.
 - **Commit identity:** `dirtyredz <7119499+dirtyredz@users.noreply.github.com>`.
 - **Build:** in the mod directory, `./gradlew test build`; add `./gradlew runGameTestServer` for mods
   that have GameTests.
+- **Long suites run on build-host:** `tools/build-host-test.ps1 -Mod <Mod> -Ref <ref> -Tasks test,runGameTestServer [-Wait]`
+  (one job at a time, queued). Local runs keep only the fast gate.
 - **Headless only:** never launch a visible Minecraft client (`runClient`) from an agent. The owner
   verifies client behaviour in game.
 - **Mod layout:** Java under `src/main/java/io/github/dirtyredz/<shortname>/` in responsibility
