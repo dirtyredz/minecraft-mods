@@ -51,6 +51,12 @@ preferences are recorded, not the Evil Eye pack repo (which only consumes jars).
   unit-tested math for overlay and placement).
 - **Consistent detail.** Every state of a block gets the same level of detail as its showcase
   state (e.g. every herb growth stage is cube-built 3D like the mature plant, not a flat sprite).
+  Not every piece wants 3D: the owner prefers dried/hung herb bundles as flat 2D sprites. Ask
+  rather than converting a flat look to cubes.
+- **The owner edits one-off models by hand.** Single designed pieces (furniture, kettle, pot) are
+  headed for Blockbench sources so the owner can make subtle adjustments; don't bury their shape
+  in generator code. Each such piece owns its own textures (no shared house materials), so
+  painting one piece never changes another (owner ruling 2026-10-21).
 - **One material palette per set.** A furniture set shares one wood (Herbal Witch: the armchair's
   dark wood); don't mix in light or orange woods.
 - **Fixes come with a guard.** A visual regression (z-fighting, lost blockstate, texture bleed) gets
