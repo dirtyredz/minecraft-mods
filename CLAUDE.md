@@ -44,6 +44,13 @@ preferences are recorded, not the Evil Eye pack repo (which only consumes jars).
 - **Logs are the agent's job.** Never ask the owner to check or send logs. After a reported in-game
   issue, read the trial instance's logs (`<instance>/.minecraft/logs/latest.log`, crash reports)
   before guessing or dispatching.
+- **Instances belong to the Evil Eye pack session.** It manages the MultiMC instances (the
+  `Evil Eye Trial *` ones included) and what goes in them; this workspace never installs into,
+  points the owner at, or tests on those. Mod testing happens on a dedicated mod-test instance
+  holding only a copy of the Evil Eye pack plus the mod build under test (owner ruling 2026-10-22).
+  This session owns its test instances (e.g. `MultiMC/instances/Roundwood Test`): make one by
+  copying the latest Evil Eye instance read-only (skip saves, backups, logs, old mod folders) and
+  clear its packwiz `PreLaunchCommand` so it never syncs; never write into an Evil Eye instance.
 - **The owner verifies in game; agents verify headless.** Hand over with a short list of what to
   look at, and read their feedback screenshots carefully: each one is a concrete defect.
 - **No sneak-click mechanics for placement.** Prefer Hammer-style targeting: an overlay on the aimed

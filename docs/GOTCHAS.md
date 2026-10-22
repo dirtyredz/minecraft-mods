@@ -16,8 +16,10 @@
 - **"Gradle build daemon has been stopped: stop command received"** means something else on the
   machine ran `gradle --stop` and killed the forked single-use daemon mid-build. Nothing is wrong
   with the build; rerun it.
-- **A first GameTest run takes several minutes** (Forge sets up the dev server). Two runs at once
-  contend for the same Gradle caches; run one at a time.
+- **A first GameTest run takes several minutes** (Forge sets up the dev server). Two FIRST runs at
+  once contend for the same Gradle caches while Forge sets up; let a mod's first run finish alone.
+  Once a mod is set up, GameTest servers for different mods can run in parallel (about 4-5 GB RAM
+  each; the dev box has 32 GB). Never run two in the same mod directory.
 - **Generated resources are source; the datagen cache is not.** Mods with datagen (Roundwood) check
   in `src/generated/resources/` and package it. Its `.cache/` folder is ignored by the shared
   `.gitignore` and excluded from the jar in `build.gradle`; regenerate with `./gradlew runData`
