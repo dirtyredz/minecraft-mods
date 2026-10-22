@@ -27,7 +27,7 @@ New-Item -ItemType Directory -Force $Logs, $Queue | Out-Null
 
 if (-not $JobId) {
   $safe = ($Ref -replace '[^A-Za-z0-9_.-]', '-'); if ($safe.Length -gt 24) { $safe = $safe.Substring(0, 24) }
-  $JobId = "$Repo-$safe-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+  $JobId = "$Repo-$safe-$(Get-Date -Format 'yyyyMMdd-HHmmss')-$('{0:x3}' -f (Get-Random -Maximum 4096))"
 }
 $LogFile = "$Logs\$JobId.log"; $StateFile = "$Logs\$JobId.state"; $ResultFile = "$Logs\$JobId.result"
 

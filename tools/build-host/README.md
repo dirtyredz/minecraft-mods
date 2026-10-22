@@ -23,7 +23,7 @@ are set per command inside `run-suite.ps1` (Java 8 javapath comes first on the m
   pushes `refs/ci/<ref>`.
 - `work\<Mod>` - the checkout a job builds in (ignored `build\`/`run\` are kept between runs for
   speed; tracked files are reset with `checkout --force` + `clean -fd`).
-- `logs\<id>.log | .state | .result` - id is `<Mod>-<ref>-<yyyyMMdd-HHmmss>`. `.state` is
+- `logs\<id>.log | .state | .result` - id is `<Mod>-<ref>-<yyyyMMdd-HHmmss>-<3 hex>`. `.state` is
   queued/running/done; `.result` first line PASS or FAIL, then exit, duration_s (run time, queue
   excluded), junit test counts, the gametest summary line if found.
 - `gradle-home` - `GRADLE_USER_HOME` (Forge/MC caches; shared by both mods).
