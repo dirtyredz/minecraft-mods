@@ -39,6 +39,8 @@ Active Java builds/games are checked before launch (one-minute recheck, 45-minut
 Each server startup has a separate 45-minute limit; fatal Forge errors fail immediately.
 Save/stop acknowledgements allow 15 minutes and console commands allow five minutes under
 host contention. Timeouts fail the job and stop its server; they never authorize installation.
+The server's tick watchdog is disabled only in scratch server properties: full-pack first-tick
+initialization exceeded three minutes on this host. The driver's deadlines still bound the run.
 
 Servers, templates, logs, exclusion lists, hashes and receipts live in ignored
 `.test-world-artifacts/` job directories inside the active worktree, keeping generation writes

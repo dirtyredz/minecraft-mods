@@ -144,7 +144,7 @@ enable-rcon=false
 enable-status=false
 view-distance=2
 simulation-distance=2
-max-tick-time=180000
+max-tick-time=-1
 allow-flight=true
 "@
         # Discover runtime/builtin packs, then create the actual template from scratch with

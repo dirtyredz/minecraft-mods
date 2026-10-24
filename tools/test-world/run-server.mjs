@@ -8,8 +8,8 @@ import { areas } from './validate.mjs';
 import { get, readGzip } from './nbt.mjs';
 import { fileURLToPath } from 'node:url';
 
-export function startupFailure(output) {
-  return /Failed to complete lifecycle event|Failed to start the minecraft server|Loading errors encountered:|Exception in thread "main"/.test(output);
+export function serverFailure(output) {
+  return /Failed to complete lifecycle event|Failed to start the minecraft server|Loading errors encountered:|Exception in thread "main"|Considering it to be crashed, server will forcibly shutdown/.test(output);
 }
 
 export async function runServer(parameters) {
@@ -35,7 +35,7 @@ export async function runServer(parameters) {
   async function until(predicate, seconds, label) {
     const end=Date.now()+seconds*1000;
     while (!predicate()) {
-      if(label==='startup' && startupFailure(output)) throw new Error(`Fatal Forge startup failure; see ${root}/server-${stage}.console.log`);
+      if(serverFailure(output)) throw new Error(`Fatal server failure during ${label}; see ${root}/server-${stage}.console.log`);
       if(exited)throw new Error(`Server exited ${exitCode} during ${label}; see ${root}/server-${stage}.console.log`);
       if(Date.now()>end)throw new Error(`Timeout during ${label}; see ${root}/server-${stage}.console.log`);
       await delay(250);
