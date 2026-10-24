@@ -24,6 +24,11 @@
   in `src/generated/resources/` and package it. Its `.cache/` folder is ignored by the shared
   `.gitignore` and excluded from the jar in `build.gradle`; regenerate with `./gradlew runData`
   and commit the result with the code that produced it.
+- **Worktree agents isolate the session's CURRENT repo.** A `developer-*` agent dispatched with
+  worktree isolation while the session sits at the workspace root gets a worktree of the ROOT repo
+  (no `mods/`); it then cannot touch `mods/<Mod>` and works in a throwaway clone that is deleted
+  with the worktree. Before dispatching mod work, make the mod directory the session's working
+  directory (2026-10-22: Roundwood Phase 2 survived only because build-host held its pushed ref).
 - **Long suites run on build-host, not locally.** `tools/build-host-test.ps1` pushes a committed ref (uncommitted
   changes are not tested) to a bare repo on build-host over SSH and runs `G:\mods-ci\run-suite.ps1` there:
   one job at a time (queued), BelowNormal priority, Temurin 17 + Node 22, results in
