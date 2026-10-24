@@ -92,3 +92,8 @@ no runtime dependency on that checkout.
 
 `tools/test-world/recipe.json` records the fixed recipe and canonical datapack SHA-256 hashes;
 the unit gate checks these hashes. Per-job receipts add actual profile, exclusion and save hashes.
+
+The [2026-10-24 qualification record](../tools/test-world/qualification-2026-10-24.json) lists only
+completed installations, their actual scans, baseline ticks and receipt/world hashes. A profile
+not listed there has not yet passed installation qualification. This is headless evidence;
+player-present acceptance remains the owner's check.

@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-24",
+  "minecraft": "1.20.1",
+  "forge": "47.4.10",
+  "worldTreeHashRecipe": "SHA256 of UTF-8 JSON.stringify of [relativePath, SHA256] entries sorted by ordinal relativePath",
+  "playerPresentCheck": "not run; owner acceptance",
+  "profiles": {
+    "Roundwood Dev": {
+      "save": "~\\MultiMC\\instances\\Roundwood Dev\\.minecraft\\saves\\Flat Test 2026-10-24",
+      "receipt": ".test-world-artifacts/Roundwood-Dev-20261024-130415-c928da1a/receipt.json",
+      "receiptSHA256": "dce54854a9067340354d11c2a1c1e587b906b485ef8eb26151bee0c3abf83a3e",
+      "worldTreeSHA256": "e0c2178b9b9d1f9eddf297e2de44c1fb867776219f9adf083377fcad025d1ee1",
+      "levelDatSHA256": "1AE5BA6E8737516BD357DF6B99131E96BF738E24301CAC2D18879E403642053F",
+      "clientModCount": 2,
+      "serverModCount": 2,
+      "excludedClientMods": [],
+      "baselineTicks": [
+        1220,
+        1254
+      ],
+      "worldgenMods": {},
+      "validation": {
+        "generator": "minecraft:flat",
+        "fullChunks": 1329,
+        "areas": [
+          {
+            "x": 64,
+            "z": 64,
+            "size": 16
+          },
+          {
+            "x": 256,
+            "z": 256,
+            "size": 16
+          }
+        ],
+        "columns": 131072,
+        "unexpectedBlocks": 0,
+        "structures": 0,
+        "ambientEntities": 0,
+        "datapackEnabledLast": true
+      }
+    }
+  }
+}

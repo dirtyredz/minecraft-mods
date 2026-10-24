@@ -21,15 +21,17 @@ function Expand-Entry($Zip, [string]$Name, [string]$Target) {
 }
 
 function Wait-BuildSlot {
-    for ($minute = 0; $minute -le 45; $minute++) {
+    $deadline=[DateTime]::UtcNow.AddMinutes(45)
+    while ($true) {
         $busy = @(Get-CimInstance Win32_Process | Where-Object {
             $_.Name -match '^(javaw?|UnrealEditor.*)\.exe$' -and
             ($_.Name -like 'UnrealEditor*' -or $_.CommandLine -notmatch 'org\.gradle\.launcher\.daemon\.bootstrap\.GradleDaemon')
         })
         if (!$busy.Count) { return }
-        if ($minute -eq 45) { throw "Build/server slot busy after 45 minutes: $($busy.ProcessId -join ', ')" }
+        $remaining=($deadline-[DateTime]::UtcNow).TotalSeconds
+        if ($remaining -le 0) { throw "Build/server slot busy after 45 minutes: $($busy.ProcessId -join ', ')" }
         Write-Host "Waiting for build/server processes $($busy.ProcessId -join ', '); rechecking in one minute."
-        Start-Sleep -Seconds 60
+        Start-Sleep -Seconds ([Math]::Min(60,[Math]::Ceiling($remaining)))
     }
 }
 
