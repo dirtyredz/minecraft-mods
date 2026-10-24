@@ -53,6 +53,12 @@ preferences are recorded, not the Evil Eye pack repo (which only consumes jars).
   This session owns its test instances (e.g. `MultiMC/instances/Roundwood Test`): make one by
   copying the latest Evil Eye instance read-only (skip saves, backups, logs, old mod folders) and
   clear its packwiz `PreLaunchCommand` so it never syncs; never write into an Evil Eye instance.
+  Each mod-test instance uses that mod's own logo as its MultiMC icon (put the PNG in
+  `MultiMC/icons/`, set `iconKey` in the instance's `instance.cfg` while MultiMC is closed), not the
+  Evil Eye icon (owner ruling 2026-10-24).
+  Each mod also has a lean `<Mod> Dev` instance (same Forge, only the mod + JEI) for fast
+  iteration; the full-pack `<Mod> Test` is the pre-release compatibility check. Install every new
+  build into both (owner ruling 2026-10-24).
 - **The owner verifies in game; agents verify headless.** Hand over with a short list of what to
   look at, and read their feedback screenshots carefully: each one is a concrete defect.
 - **No sneak-click mechanics for placement.** Prefer Hammer-style targeting: an overlay on the aimed
