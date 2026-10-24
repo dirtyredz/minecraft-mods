@@ -50,7 +50,8 @@ export async function runServer(parameters) {
     await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject);});
     os.setPriority(child.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);
     console.log(`Server PID ${child.pid}, BelowNormal, stage ${stage}: ${root}`);
-    await until(()=>/Done \([\d.]+s\)!/.test(output),1200,'startup');
+    // Full-pack class transformation can exceed twenty minutes at BelowNormal on a busy host.
+    await until(()=>/Done \([\d.]+s\)!/.test(output),2700,'startup');
     command('setworldspawn 0 -60 0'); command('defaultgamemode creative');
     if (stage>0) {
       // Verify the priority and generator used during creation, before any reload can conceal them.
