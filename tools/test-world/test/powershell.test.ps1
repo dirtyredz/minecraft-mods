@@ -22,4 +22,12 @@ $script:processes=@([pscustomobject]@{Name='java.exe';CommandLine='java --gameDi
 if (!(Test-InstanceClosed $target)) { throw 'Different instance falsely matched' }
 $script:processes=@([pscustomobject]@{Name='java.exe';CommandLine=$null})
 if (Test-InstanceClosed $target) { throw 'Unreadable game command line accepted' }
+. (Join-Path $root 'Offline-Forge.ps1')
+$script:processes=@([pscustomobject]@{ProcessId=123;Name='java.exe';CommandLine='java org.jetbrains.kotlin.daemon.KotlinCompileDaemon --daemon-autoshutdownIdleSeconds=7200'})
+function Start-Sleep { param($Seconds) throw 'Idle compiler daemon blocked the build slot' }
+Wait-BuildSlot
+$script:processes+=@([pscustomobject]@{ProcessId=124;Name='java.exe';CommandLine='java org.gradle.wrapper.GradleWrapperMain assembleDebug'})
+$blocked=$false
+try { Wait-BuildSlot } catch { $blocked=$_.Exception.Message -eq 'Idle compiler daemon blocked the build slot' }
+if (!$blocked) { throw 'Active build wrapper did not block the server slot' }
 Write-Host 'PASS: PowerShell parse and launcher/instance safety checks'

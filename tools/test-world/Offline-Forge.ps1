@@ -25,7 +25,8 @@ function Wait-BuildSlot {
     while ($true) {
         $busy = @(Get-CimInstance Win32_Process | Where-Object {
             $_.Name -match '^(javaw?|UnrealEditor.*)\.exe$' -and
-            ($_.Name -like 'UnrealEditor*' -or $_.CommandLine -notmatch 'org\.gradle\.launcher\.daemon\.bootstrap\.GradleDaemon')
+            # Persistent build daemons outlive their work; active wrappers/workers still block.
+            ($_.Name -like 'UnrealEditor*' -or $_.CommandLine -notmatch 'org\.gradle\.launcher\.daemon\.bootstrap\.GradleDaemon|org\.jetbrains\.kotlin\.daemon\.KotlinCompileDaemon')
         })
         if (!$busy.Count) { return }
         $remaining=($deadline-[DateTime]::UtcNow).TotalSeconds

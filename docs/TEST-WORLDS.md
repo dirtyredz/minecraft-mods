@@ -36,6 +36,8 @@ server bundle and mappings are read from MultiMC/Gradle caches. Only offline pro
 the downloader and `DOWNLOAD_MOJMAPS` never run. Missing inputs fail with names/hashes. Minecraft
 1.20.1 / Forge 47.4.10 are fixed. Servers run one at a time, headless at BelowNormal priority.
 Active Java builds/games are checked before launch (one-minute recheck, 45-minute limit).
+Persistent Gradle/Kotlin daemons are excluded from that process gate; active build wrappers,
+workers, servers and games still block it.
 Each server startup has a separate 45-minute limit; fatal Forge errors fail immediately.
 Save/stop acknowledgements allow 15 minutes and console commands allow five minutes under
 host contention. Timeouts fail the job and stop its server; they never authorize installation.
