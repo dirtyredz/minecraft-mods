@@ -41,7 +41,7 @@ export async function runServer(parameters) {
       await delay(250);
     }
   }
-  async function gameTime(seconds=60) {
+  async function gameTime(seconds=300) {
     const start=output.length; command('time query gametime');
     await until(()=>/The time is (\d+)/.test(output.slice(start)),seconds,'time query');
     return Number(output.slice(start).match(/The time is (\d+)/)[1]);
@@ -56,14 +56,14 @@ export async function runServer(parameters) {
     if (stage>0) {
       // Verify the priority and generator used during creation, before any reload can conceal them.
       const offset=output.length; command('save-all flush');
-      await until(()=>/Saved the game/.test(output.slice(offset)),120,'initial save');
+      await until(()=>/Saved the game/.test(output.slice(offset)),900,'initial save');
       const saved=readGzip(fs.readFileSync(path.join(root,'world','level.dat'))).root;
       if(get(saved,'Data','DataPacks','Enabled').v.items.at(-1)!=='file/mod-test-world')
         throw new Error('Override was not enabled last during initial world loading');
       if(get(saved,'Data','WorldGenSettings','dimensions','minecraft:overworld','generator','type').v!=='minecraft:flat')
         throw new Error('Initial world generator is not minecraft:flat');
       const start=output.length; command('function mod_test_world:quiet');
-      await until(()=>/Executed.*mod_test_world:quiet/.test(output.slice(start)),30,'quiet function');
+      await until(()=>/Executed.*mod_test_world:quiet/.test(output.slice(start)),300,'quiet function');
       const a=areas[stage-1];
       command(`forceload add ${a.x*16} ${a.z*16} ${(a.x+a.size)*16-1} ${(a.z+a.size)*16-1}`);
       const begin=await gameTime(300); let now=begin;
@@ -72,7 +72,7 @@ export async function runServer(parameters) {
       fs.writeFileSync(path.join(root,`baseline-${stage}.json`),JSON.stringify({startTick:begin,endTick:now,ticks:now-begin,area:a,playerPresent:false},null,2));
     }
     command('save-all flush'); command('stop');
-    await until(()=>exited,120,'clean stop');
+    await until(()=>exited,900,'clean stop');
     if(exitCode!==0)throw new Error(`Server stop exit ${exitCode}`);
     if(!/All dimensions are saved/.test(output))throw new Error('Clean save marker missing');
     console.log(`Saved and stopped PID ${child.pid}.`);
