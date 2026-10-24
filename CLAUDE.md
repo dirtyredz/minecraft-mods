@@ -58,7 +58,9 @@ preferences are recorded, not the Evil Eye pack repo (which only consumes jars).
   Evil Eye icon (owner ruling 2026-10-24).
   Each mod also has a lean `<Mod> Dev` instance (same Forge, only the mod + JEI) for fast
   iteration; the full-pack `<Mod> Test` is the pre-release compatibility check. Install every new
-  build into both (owner ruling 2026-10-24).
+  build into both (owner ruling 2026-10-24). In MultiMC each mod gets its own group named after
+  the mod, holding its Dev and Test instances (`instances/instgroups.json`; edit only while
+  MultiMC is closed, it rewrites the file). Evil Eye instances are not ours to group.
 - **The owner verifies in game; agents verify headless.** Hand over with a short list of what to
   look at, and read their feedback screenshots carefully: each one is a concrete defect.
 - **No sneak-click mechanics for placement.** Prefer Hammer-style targeting: an overlay on the aimed
