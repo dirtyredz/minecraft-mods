@@ -23,3 +23,6 @@ Desktop.ini
 
 # Local flat-world generation jobs (servers, worlds, logs and receipts)
 .test-world-artifacts/
+
+# Agent worktrees
+.worktrees/
