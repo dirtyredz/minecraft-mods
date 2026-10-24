@@ -22,6 +22,10 @@ Each `mods/<Name>/` is its own repo and declares its own Layout.
 
 ## Components (root repo)
 
+`tools/test-world/` owns canonical flat-world datapack assets, offline Forge provisioning,
+profile-specific generation, NBT/region validation and installation. Usage and verification:
+[TEST-WORLDS](docs/TEST-WORLDS.md). Generated jobs live in ignored `.test-world-artifacts/`.
+
 | Component | Responsibility | Key files | Seam (where change lands) |
 |---|---|---|---|
 | **Mod index README** | Human quick-start and the table of mods | `README.md` | add a row when a mod is created |

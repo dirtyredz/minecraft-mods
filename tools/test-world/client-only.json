@@ -1,0 +1,10 @@
+[
+  {
+    "pattern": "entityculling-forge-1.11.2-mc1.20.1.jar",
+    "reason": "Installed META-INF/mods.toml explicitly declares clientSideOnly=true."
+  },
+  {
+    "pattern": "oculus-mc1.20.1-1.8.0.jar",
+    "reason": "Dedicated-server CONSTRUCT fails in net.irisshaders.iris.Iris: client/gui/screens/Screen is invalid on DEDICATED_SERVER (2026-10-24 discovery crash report)."
+  }
+]

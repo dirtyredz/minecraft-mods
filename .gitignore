@@ -20,3 +20,6 @@ dist/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local flat-world generation jobs (servers, worlds, logs and receipts)
+.test-world-artifacts/

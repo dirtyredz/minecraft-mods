@@ -1,5 +1,11 @@
 # Gotchas
 
+- **Superflat selection can still produce Terralith noise terrain.** Its explicit overworld
+  dimension wins over the selected preset at `WorldDimensions.bake`. Disabling structures alone
+  does not disable terrain/features. Use the world-local override and separately generated
+  Dev/Test saves described in [TEST-WORLDS](TEST-WORLDS.md). Keep the pack enabled last in the save;
+  never reuse a pack-dependent Test save in Dev or rewrite an existing noise world's generator.
+
 - **Never run `runClient` from an agent.** It opens a visible Minecraft window. GameTests
   (`./gradlew runGameTestServer`) are the headless check; the owner verifies client behaviour.
 - **The first build is slow.** It downloads Minecraft, Forge and a Java 17 toolchain; expect minutes.
