@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-10-24 - World-local dimension override and separate Flat Test templates
+
+Flat testing uses `tools/test-world/datapack/` inside new validated profile-specific saves.
+Terralith's explicit dimension wins over flat presets, so the dimension itself must be overridden.
+Separate Dev/Test generation preserves registry compatibility; no pack-wide worldgen changes.
+The canonical assets belong in root tooling, not release jars or RedzCore. GameTest integration
+must explicitly copy them into independent mod repos. See [TEST-WORLDS](TEST-WORLDS.md).
+
 ## 2026-10-20 - ForgeGradle 6.0.54 + Gradle 8.13 + official mappings, Java 17 toolchain via foojay
 
 Matches the Forge 1.20.1 MDK. Gradle 8.13 was already cached locally. The Java 17 toolchain is

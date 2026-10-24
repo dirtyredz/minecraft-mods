@@ -1,0 +1,25 @@
+{
+    "minecraft":  "1.20.1",
+    "forge":  "47.4.10",
+    "seed":  0,
+    "generator":  "minecraft:flat",
+    "areas":  [
+                  {
+                      "size":  16,
+                      "z":  64,
+                      "x":  64
+                  },
+                  {
+                      "size":  16,
+                      "z":  256,
+                      "x":  256
+                  }
+              ],
+    "baselineTicks":  1200,
+    "datapackSHA256":  {
+                           "data/minecraft/dimension/overworld.json":  "6decdc07885db6f19edd16d46aab50ca80bbe68fc494a700e2fd5aa761ff2b53",
+                           "data/minecraft/tags/functions/load.json":  "7b738d2354ec7fb0bcbafc8f9d599d34c4e0fc0180f6367b63f2587bbf22fb62",
+                           "data/mod_test_world/functions/quiet.mcfunction":  "554d5fc0009129177b4dd75aa842ec5357cfb995233120bd736d5217601a3eba",
+                           "pack.mcmeta":  "d148facb4761cbdeaf6c22944936f7ade6af695f9bab0412121a19a8ebd12a79"
+                       }
+}
