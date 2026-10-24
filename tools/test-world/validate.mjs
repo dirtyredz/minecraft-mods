@@ -57,6 +57,11 @@ export function validateChunk(root) {
     const palette=get(states,'palette').v.items;
     assert.ok(palette.length > 0, `${label}: empty palette`);
     assert.ok(palette.length === 1 || get(states,'data'), `${label}: missing packed block data`);
+    const biomes=get(sec,'biomes','palette');
+    if (sy>=-4&&sy<20) assert.deepEqual(biomes?.v.items,['minecraft:plains'],`${label}: biome`);
+    // A single palette entry encodes all 4096 cells. Prove uniform air in one comparison;
+    // always decode the floor and mixed/non-air sections so isolated contamination fails.
+    if(sy!==-4 && palette.length===1 && palette[0].get('Name')?.v==='minecraft:air') continue;
     const indices=sectionIndices(states);
     for (let i=0;i<4096;i++) {
       const y=sy*16+(i>>8), state=palette[indices ? indices[i] : 0];
@@ -66,8 +71,6 @@ export function validateChunk(root) {
       if (props?.has('waterlogged')) assert.equal(props.get('waterlogged').v,'false', `${label}: waterlogged block`);
       if (expected==='minecraft:grass_block') assert.equal(props?.get('snowy')?.v ?? 'false','false',`${label}: snowy grass`);
     }
-    const biomes=get(sec,'biomes','palette');
-    if (sy>=-4&&sy<20) assert.deepEqual(biomes?.v.items,['minecraft:plains'],`${label}: biome`);
   }
   assert.ok(seen.has(-4),`${label}: missing floor section`);
 }
@@ -84,6 +87,7 @@ export function sanitize(world, name) {
 }
 
 export function validateWorld(world, count=2) {
+  assert.ok([1,2].includes(count),'scan area count must be 1 or 2');
   validateLevel(unpack(get(readGzip(fs.readFileSync(path.join(world,'level.dat'))).root,'Data')));
   const canonical=fileURLToPath(new URL('./datapack/',import.meta.url));
   for (const rel of fs.readdirSync(canonical,{recursive:true}).filter(f=>fs.statSync(path.join(canonical,f)).isFile())) {
@@ -92,6 +96,10 @@ export function validateWorld(world, count=2) {
   const requested=areas.slice(0,count), seen=new Set(); let fullChunks=0;
   for (const file of regionFiles(path.join(world,'region'))) for (const {doc} of readRegion(file)) {
     const x=get(doc.root,'xPos').v,z=get(doc.root,'zPos').v;
+    if(count===1){
+      const next=areas[1];
+      assert.ok(!(x>=next.x&&x<next.x+next.size&&z>=next.z&&z<next.z+next.size),'reopen area was already generated before reopening');
+    }
     const reserved=requested.some(a=>x>=a.x&&x<a.x+a.size&&z>=a.z&&z<a.z+a.size);
     if (reserved || ['full','minecraft:full'].includes(get(doc.root,'Status')?.v)) {
       validateChunk(doc.root); fullChunks++;
@@ -103,12 +111,17 @@ export function validateWorld(world, count=2) {
   for (const file of regionFiles(path.join(world,'entities'))) for (const {doc} of readRegion(file))
     assert.equal(get(doc.root,'Entities')?.v.items.length ?? 0,0,`${file}: ambient entities`);
   for (const dir of ['playerdata','stats','advancements']) assert.ok(!fs.existsSync(path.join(world,dir)) || fs.readdirSync(path.join(world,dir)).length===0, `personal ${dir}`);
-  return {generator:'minecraft:flat',fullChunks,areas:requested,columns:seen.size*256,unexpectedBlocks:0,structures:0,ambientEntities:0,datapackEnabledLast:true};
+  return {generator:'minecraft:flat',fullChunks,areas:requested,columns:seen.size*256,unexpectedBlocks:0,structures:0,ambientEntities:0,datapackEnabledLast:true,
+    ...(count===1?{reopenAreaAbsent:true}:{})};
 }
 
 if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const [action,world,value]=process.argv.slice(2);
   if (action==='sanitize') sanitize(path.resolve(world),value ?? 'Flat Test');
+  else if (action==='packs') {
+    const enabled=get(readGzip(fs.readFileSync(path.join(world,'level.dat'))).root,'Data','DataPacks','Enabled').v.items;
+    console.log([...enabled.filter(p=>p!=='file/mod-test-world'),'file/mod-test-world'].join(','));
+  }
   else if (action==='scan') console.log(JSON.stringify(validateWorld(world,Number(value??2)),null,2));
   else throw new Error('Usage: node validate.mjs scan <world> [1|2] | sanitize <world> <name>');
 }

@@ -20,4 +20,6 @@ $script:processes=@([pscustomobject]@{Name='javaw.exe';CommandLine='javaw --game
 if (Test-InstanceClosed $target) { throw 'Running target accepted' }
 $script:processes=@([pscustomobject]@{Name='java.exe';CommandLine='java --gameDir ~/MultiMC/instances/Herbal Witch Dev/.minecraft'})
 if (!(Test-InstanceClosed $target)) { throw 'Different instance falsely matched' }
+$script:processes=@([pscustomobject]@{Name='java.exe';CommandLine=$null})
+if (Test-InstanceClosed $target) { throw 'Unreadable game command line accepted' }
 Write-Host 'PASS: PowerShell parse and launcher/instance safety checks'

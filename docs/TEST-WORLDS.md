@@ -27,6 +27,10 @@ full pack, less the explicit client exclusions in `tools/test-world/client-only.
 job receipt. Instance mods/configs never change. A crash fails the job; it never silently removes
 arbitrary mods. Registry/worldgen data is preserved: a Test save must never be copied into Dev.
 
+A discovery run identifies builtin/runtime packs. Its scratch world is retained separately;
+the actual template is then created from scratch with the complete enabled list and the override
+last. The driver verifies saved priority and generator before any reload or baseline commands.
+
 The Forge installer is used as an archive of metadata and tools. Hash-checked libraries, vanilla
 server bundle and mappings are read from MultiMC/Gradle caches. Only offline processors run;
 the downloader and `DOWNLOAD_MOJMAPS` never run. Missing inputs fail with names/hashes. Minecraft

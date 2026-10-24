@@ -19,8 +19,8 @@ function Test-InstanceClosed([string]$Instance) {
     $normal=$Instance.Replace('/','\').ToLowerInvariant()
     $busy=@(Get-CimInstance Win32_Process | Where-Object {
         $_.Name -match '^MultiMC(\.exe)?$' -or
-        ($_.Name -match '^javaw?\.exe$' -and $_.CommandLine -and
-            $_.CommandLine.Replace('/','\').ToLowerInvariant().Contains($normal))
+        ($_.Name -match '^javaw?\.exe$' -and (!$_.CommandLine -or
+            $_.CommandLine.Replace('/','\').ToLowerInvariant().Contains($normal)))
     })
     return $busy.Count -eq 0
 }
@@ -28,6 +28,9 @@ function Test-InstanceClosed([string]$Instance) {
 function Get-TreeHashes([string]$Root) {
     $result=[ordered]@{}
     if (Test-Path -LiteralPath $Root) {
+        Assert-NoLinks $Root
+        $linked=@(Get-ChildItem -LiteralPath $Root -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
+        if ($linked.Count) { throw "Refusing linked profile/save contents: $($linked[0].FullName)" }
         foreach ($f in Get-ChildItem -LiteralPath $Root -Recurse -File | Sort-Object FullName) {
             if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Refusing linked input: $($f.FullName)" }
             $result[$f.FullName.Substring($Root.Length).TrimStart('\','/').Replace('\','/')]=(Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
@@ -79,6 +82,13 @@ try {
         Assert-NoLinks $saves
         if (!(Test-Path -LiteralPath (Join-Path $minecraft 'mods'))) { throw "Missing owned instance: $instance" }
         if (!(Test-InstanceClosed $instance)) { Write-Warning "SKIPPED (MultiMC or instance running): $instance"; continue }
+        $metadataPath=Join-Path $instance 'mmc-pack.json'
+        $metadataHash=(Get-FileHash -LiteralPath $metadataPath -Algorithm SHA256).Hash
+        $components=(Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json).components
+        foreach ($pair in @(@('net.minecraft','1.20.1'),@('net.minecraftforge','47.4.10'))) {
+            $component=@($components | Where-Object { $_.uid -eq $pair[0] })
+            if ($component.Count -ne 1 -or $component[0].version -ne $pair[1]) { throw "Instance version mismatch: $($pair[0]) must be $($pair[1])" }
+        }
         if (!(Test-Path -LiteralPath (Join-Path $runtime 'provision.json'))) { Initialize-OfflineForge $runtime $java $multiMC $gradle }
         $job=Join-Path $artifactRoot ("$Mod-$selected-"+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,8))
         $server=Join-Path $job 'server'
@@ -137,6 +147,24 @@ simulation-distance=2
 max-tick-time=180000
 allow-flight=true
 "@
+        # Discover runtime/builtin packs, then create the actual template from scratch with
+        # the complete enabled list and our dimension override last BEFORE dimension baking.
+        Wait-BuildSlot
+        & node (Join-Path $PSScriptRoot 'run-server.mjs') $java $runtime $server 0
+        if ($LASTEXITCODE -ne 0) { throw "Pack discovery server failed: $server" }
+        $enabledPacks=& node (Join-Path $PSScriptRoot 'validate.mjs') packs $world
+        if ($LASTEXITCODE -ne 0) { throw 'Could not read discovered pack order' }
+        $discovery=Join-Path $job 'discovery-world'
+        $jobPrefix=[IO.Path]::GetFullPath($job).TrimEnd('\')+'\'
+        foreach ($path in @($world,$discovery)) {
+            if (![IO.Path]::GetFullPath($path).StartsWith($jobPrefix,[StringComparison]::OrdinalIgnoreCase)) { throw "Scratch move escaped job: $path" }
+        }
+        [IO.Directory]::Move($world,$discovery)
+        [IO.Directory]::CreateDirectory($packs) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'datapack') -Destination (Join-Path $packs 'mod-test-world') -Recurse
+        $properties=Get-Content (Join-Path $server 'server.properties') -Raw
+        $properties=[regex]::Replace($properties,'(?m)^initial-enabled-packs=.*$',('initial-enabled-packs='+$enabledPacks))
+        Write-Text (Join-Path $server 'server.properties') $properties
         $scans=@()
         foreach ($stage in @(1,2)) {
             Wait-BuildSlot
@@ -150,6 +178,7 @@ allow-flight=true
         foreach ($dir in $inputs.Keys) {
             if ((Get-TreeHashes (Join-Path $minecraft $dir) | ConvertTo-Json -Compress) -cne ($inputs[$dir] | ConvertTo-Json -Compress)) { throw "Profile changed during generation: $dir" }
         }
+        if ((Get-FileHash -LiteralPath $metadataPath -Algorithm SHA256).Hash -ne $metadataHash) { throw 'Instance version metadata changed during generation' }
         if (!(Test-InstanceClosed $instance)) { Write-Warning "SKIPPED install (instance opened): $instance; validated template: $world"; continue }
         Assert-NoLinks $saves
         [IO.Directory]::CreateDirectory($saves) | Out-Null
@@ -170,9 +199,14 @@ allow-flight=true
         [IO.Directory]::Move($stagedWorld,$destination)
         Remove-Item -LiteralPath $staging
         $installed=Invoke-Scan $destination 2 (Join-Path $job 'installed-scan.json')
-        $receipt=@{instance=$instance;save=$destination;minecraft='1.20.1';forge='47.4.10';inputs=$inputs;
+        $receipt=@{instance=$instance;save=$destination;minecraft='1.20.1';forge='47.4.10';inputs=$inputs;instanceMetadataSHA256=$metadataHash;
             excludedClientMods=$exclusions;datapack=Get-TreeHashes (Join-Path $PSScriptRoot 'datapack');
-            scans=$scans;installedScan=$installed;worldHashes=Get-TreeHashes $destination;playerPresentCheck='not run: owner acceptance'}
+            scans=$scans;installedScan=$installed;worldHashes=Get-TreeHashes $destination;
+            serverMods=Get-TreeHashes (Join-Path $server 'mods');serverConfig=Get-TreeHashes (Join-Path $server 'config');
+            baseline=@((Get-Content (Join-Path $server 'baseline-1.json') -Raw | ConvertFrom-Json),
+                (Get-Content (Join-Path $server 'baseline-2.json') -Raw | ConvertFrom-Json));
+            provisioning=Get-Content (Join-Path $runtime 'provision.json') -Raw | ConvertFrom-Json;
+            playerPresentCheck='not run: owner acceptance'}
         Write-Text (Join-Path $job 'receipt.json') ($receipt | ConvertTo-Json -Depth 20)
         Write-Host "INSTALLED AND VALIDATED: $destination (receipt: $job/receipt.json)"
     }

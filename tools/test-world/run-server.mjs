@@ -5,6 +5,7 @@ import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { areas } from './validate.mjs';
+import { get, readGzip } from './nbt.mjs';
 
 const [java,runtime,root,stageText] = process.argv.slice(2);
 const stage=Number(stageText);
@@ -12,7 +13,7 @@ if (!java || !runtime || !root || ![0,1,2].includes(stage)) throw new Error('Usa
 const runtimePath=path.resolve(runtime).replaceAll('\\','/');
 const forgeArgs=fs.readFileSync(path.join(runtime,'win_args.txt'),'utf8').trim().split(/\s+/)
   .map(v=>v.replaceAll('libraries/',`${runtimePath}/libraries/`).replace('=libraries',`=${runtimePath}/libraries`));
-const args=['-Xms1G','-Xmx4G','-Djava.awt.headless=true','-Dfml.versionCheck=false',
+const args=['-Xms1G','-Xmx4G','-XX:ActiveProcessorCount=4','-Djava.awt.headless=true','-Dfml.versionCheck=false',
   '-Dhttp.proxyHost=127.0.0.1','-Dhttp.proxyPort=9','-Dhttps.proxyHost=127.0.0.1','-Dhttps.proxyPort=9',...forgeArgs,'nogui'];
 const argFile=path.join(root,`server-${stage}.args`);
 fs.writeFileSync(argFile,args.map(a=>`"${a.replaceAll('\\','/').replaceAll('"','\\"')}"`).join('\n'));
@@ -44,11 +45,14 @@ try {
   await until(()=>/Done \([\d.]+s\)!/.test(output),480,'startup');
   command('setworldspawn 0 -60 0'); command('defaultgamemode creative');
   if (stage>0) {
-    // Reassert resource priority and execute the hook, with saved NBT independently checked later.
-    let offset=output.length; command('datapack disable "file/mod-test-world"');
-    await until(()=>/Disabled data pack.*mod-test-world/.test(output.slice(offset)),120,'datapack disable');
-    offset=output.length; command('datapack enable "file/mod-test-world" last');
-    await until(()=>/Enabled data pack.*mod-test-world/.test(output.slice(offset)),120,'datapack enable last');
+    // Verify the priority and generator used during creation, before any reload can conceal them.
+    const offset=output.length; command('save-all flush');
+    await until(()=>/Saved the game/.test(output.slice(offset)),120,'initial save');
+    const saved=readGzip(fs.readFileSync(path.join(root,'world','level.dat'))).root;
+    if(get(saved,'Data','DataPacks','Enabled').v.items.at(-1)!=='file/mod-test-world')
+      throw new Error('Override was not enabled last during initial world loading');
+    if(get(saved,'Data','WorldGenSettings','dimensions','minecraft:overworld','generator','type').v!=='minecraft:flat')
+      throw new Error('Initial world generator is not minecraft:flat');
     const start=output.length; command('function mod_test_world:quiet');
     await until(()=>/Executed.*mod_test_world:quiet/.test(output.slice(start)),30,'quiet function');
     const a=areas[stage-1];

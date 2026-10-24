@@ -1,1 +1,6 @@
-[]
+[
+  {
+    "pattern": "entityculling-forge-1.11.2-mc1.20.1.jar",
+    "reason": "Installed META-INF/mods.toml explicitly declares clientSideOnly=true."
+  }
+]

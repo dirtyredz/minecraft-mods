@@ -77,7 +77,7 @@ function Initialize-OfflineForge([string]$Root, [string]$Java, [string]$MultiMC,
         foreach ($item in @($profile.libraries) + @($version.libraries)) {
             $a = $item.downloads.artifact
             $target = Join-Path $lib $a.path
-            if (Test-Path -LiteralPath $target) { continue }
+            if ((Test-Path -LiteralPath $target) -and (Get-FileHash -LiteralPath $target -Algorithm SHA1).Hash -eq $a.sha1) { continue }
             $source = $null
             $name = [IO.Path]::GetFileName($a.path)
             if ($index.ContainsKey($name)) {
@@ -144,7 +144,7 @@ function Initialize-OfflineForge([string]$Root, [string]$Java, [string]$MultiMC,
             if ($manifest -notmatch '(?m)^Main-Class: (.+)\r?$') { throw "Missing Main-Class: $jar" }
             $main=$Matches[1].Trim()
             $cp=@($jar)+@($processor.classpath | ForEach-Object { Maven-Path $_ })
-            $arguments=@('-Xmx2G','-cp',($cp -join ';'),$main)+@($processor.args | ForEach-Object { Resolve-Value $_ })
+            $arguments=@('-Xmx2G','-XX:ActiveProcessorCount=4','-cp',($cp -join ';'),$main)+@($processor.args | ForEach-Object { Resolve-Value $_ })
             Write-Host "Offline Forge processor $n : $($processor.jar)"
             Invoke-OfflineJava $Java $Root $arguments "processor-$n"
             if ($processor.PSObject.Properties.Name -contains 'outputs') {

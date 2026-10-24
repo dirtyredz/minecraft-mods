@@ -58,6 +58,12 @@ test('every block is decoded; water, extra dirt, wrong floor and structure start
   assert.throws(() => validateChunk(badFloor), /unexpected block at 0,-64,0/);
   const truncated=chunk(); truncated.v.get('sections').v.items[0].get('block_states').v.delete('data');
   assert.throws(() => validateChunk(truncated), /missing packed block data/);
+  const upper=chunk();
+  const section=compound({Y:tag(T.byte,0),biomes:compound({palette:tag(T.list,{of:T.string,items:['minecraft:plains']})}),
+    block_states:compound({palette:tag(T.list,{of:T.compound,items:[new Map([['Name',str('minecraft:air')]])]})})});
+  upper.v.get('sections').v.items.push(section.v); validateChunk(upper);
+  section.v.get('block_states').v.get('palette').v.items[0].get('Name').v='minecraft:water';
+  assert.throws(()=>validateChunk(upper),/unexpected block/);
 });
 
 function typed(value, key='') {
@@ -93,6 +99,11 @@ test('saved-world scan requires all 65,536 columns and rejects entities, pack ta
     const region=path.join(world,'region/r.2.2.mca'); writeRegion(region,chunks);
     assert.equal(validateWorld(world,1).columns,65536);
     assert.throws(()=>validateWorld(world,2),/reserved area missing chunk 256,256/);
+    const premature=chunk();premature.v.get('xPos').v=256;premature.v.get('zPos').v=256;
+    const nextRegion=path.join(world,'region/r.8.8.mca');
+    writeRegion(nextRegion,[{index:0,timestamp:0,doc:{name:'',root:premature}}]);
+    assert.throws(()=>validateWorld(world,1),/reopen area was already generated/);
+    fs.unlinkSync(nextRegion);
     writeRegion(region,chunks.slice(1)); assert.throws(()=>validateWorld(world,1),/reserved area missing/);
     writeRegion(region,chunks);
     fs.mkdirSync(path.join(world,'entities'));
