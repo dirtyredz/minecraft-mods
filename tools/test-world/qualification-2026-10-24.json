@@ -5,14 +5,50 @@
   "worldTreeHashRecipe": "SHA256 of UTF-8 JSON.stringify of [relativePath, SHA256] entries sorted by ordinal relativePath",
   "playerPresentCheck": "not run; owner acceptance",
   "profiles": {
+    "Herbal Witch Dev": {
+      "save": "~\\MultiMC\\instances\\Herbal Witch Dev\\.minecraft\\saves\\Flat Test 2026-10-24",
+      "receipt": ".test-world-artifacts/HerbalWitch-Dev-20261024-144940-5493eddd/receipt.json",
+      "receiptSHA256": "f1130b2811dfb6bfa2d0732c8bbebecde13663c4afe97e005f6321ea4a400e32",
+      "worldTreeSHA256": "64d082b2eaa05df7ba7b2a3d91c8803fe867d58d1f2cb5b4a8949e17753b9dfd",
+      "levelDatSHA256": "04E00CE1238FF100E6EFE5C175CB64CEE723F9DCB7F6CFBFB3D7EA0C31181134",
+      "clientJarCount": 2,
+      "serverJarCount": 2,
+      "excludedClientMods": [],
+      "baselineTicks": [
+        1246,
+        1271
+      ],
+      "worldgenMods": {},
+      "validation": {
+        "generator": "minecraft:flat",
+        "fullChunks": 1329,
+        "areas": [
+          {
+            "x": 64,
+            "z": 64,
+            "size": 16
+          },
+          {
+            "x": 256,
+            "z": 256,
+            "size": 16
+          }
+        ],
+        "columns": 131072,
+        "unexpectedBlocks": 0,
+        "structures": 0,
+        "ambientEntities": 0,
+        "datapackEnabledLast": true
+      }
+    },
     "Roundwood Dev": {
       "save": "~\\MultiMC\\instances\\Roundwood Dev\\.minecraft\\saves\\Flat Test 2026-10-24",
       "receipt": ".test-world-artifacts/Roundwood-Dev-20261024-130415-c928da1a/receipt.json",
       "receiptSHA256": "dce54854a9067340354d11c2a1c1e587b906b485ef8eb26151bee0c3abf83a3e",
       "worldTreeSHA256": "e0c2178b9b9d1f9eddf297e2de44c1fb867776219f9adf083377fcad025d1ee1",
       "levelDatSHA256": "1AE5BA6E8737516BD357DF6B99131E96BF738E24301CAC2D18879E403642053F",
-      "clientModCount": 2,
-      "serverModCount": 2,
+      "clientJarCount": 2,
+      "serverJarCount": 2,
       "excludedClientMods": [],
       "baselineTicks": [
         1220,
