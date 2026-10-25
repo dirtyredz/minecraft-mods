@@ -9,8 +9,14 @@
   first 20-minute build window; only main writes the shared Gradle cache. A cold-run timeout
   needs diagnosis from the workflow log, not a local full build.
 - **Draft assets are not public.** The generated packwiz URL becomes usable by the pack session
-  only after the workflow verifies the uploaded bytes and publishes. A rerun refuses any existing
-  release or tag, including a partial draft; recovery needs owner-authorized cleanup before retrying.
+  only after the workflow verifies the uploaded bytes and publishes. Release lists can lag draft
+  creation: publishing polls up to ten times, three seconds apart, for exactly one private draft.
+  A rerun can reuse a tag only at the exact built commit, and resumes a draft only when its asset
+  names and every downloaded SHA-256 match the local build. A matching tag without a release can
+  receive a new draft. Public releases, duplicate matches and differing assets fail closed; tags
+  never move and assets are never replaced. Shared archive settings disable timestamps and sort
+  entries for byte-identical rebuilds through ForgeGradle reobfuscation. Older drafts built without
+  these settings may still need owner-authorized recovery if their bytes differ.
 - **CI rollout is explicit.** `sync-mod-files.ps1 -Mod <path>[,<path>...]` accepts standalone
   worktrees. The expanded check reports missing CI files on un-migrated mods; do not sync other
   repos merely to silence it during the Roundwood pilot.

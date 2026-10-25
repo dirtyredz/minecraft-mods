@@ -36,9 +36,9 @@ test('reject unresolved or unsafe manifests', () => {
     assert.throws(() => validateManifest({...manifest, ...change}));
   }
 });
-test('refuse reused drafts/tags; numeric stable ordering never moves backward', () => {
-  assert.throws(() => releasePolicy(manifest, [{tag_name: manifest.tag, draft:true}], []), /already exists/);
-  assert.throws(() => releasePolicy(manifest, [], [{ref: 'refs/tags/' + manifest.tag}]), /already exists/);
+test('refuse unverified drafts/tags; numeric stable ordering never moves backward', () => {
+  assert.throws(() => releasePolicy(manifest, [{tag_name: manifest.tag, draft:true}], []), /without matching tag/);
+  assert.throws(() => releasePolicy(manifest, [], [{ref: 'refs/tags/' + manifest.tag}]), /built commit/);
   assert.equal(releasePolicy(manifest, [], []).latest, false);
   const stable = {...manifest, version:'1.10.0', tag:'v1.10.0', prerelease:false};
   const release = tag_name => ({tag_name, draft:false, prerelease:false});
@@ -83,5 +83,64 @@ test('assets and publication readback fail closed before publish', () => {
     assert.throws(() => publishRelease(manifest, dir, root, 'owner/repo', 'a'.repeat(40), () => { throw Error('API failed'); }), /API failed/);
     fs.writeFileSync(path.join(root, 'docs/releases/0.13.3.md'), '');
     assert.throws(() => prepareAssets(manifest, dir, root, 'https://github.com', 'owner/repo'), /notes must be non-empty/);
+  } finally { fs.rmSync(root, {recursive:true, force:true}); }
+});
+
+test('publish retries visibility and resumes only an identical private draft at the built commit', () => {
+  const root = fs.mkdtempSync(path.resolve('.ci-fixture-'));
+  const sha = 'a'.repeat(40);
+  try {
+    fs.mkdirSync(path.join(root, 'docs/releases'), {recursive:true});
+    fs.writeFileSync(path.join(root, 'docs/releases/0.13.3.md'), 'Release notes');
+    const dir = path.join(root, 'assets'); fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, manifest.jarFilename), 'jar bytes');
+    prepareAssets(manifest, dir, root, 'https://github.com', 'owner/repo');
+    const names = fs.readdirSync(dir);
+    for (const scenario of ['delayed', 'timeout', 'resume', 'tag-only', 'wrong-sha',
+      'public', 'duplicates', 'extra-asset', 'missing-asset', 'jar-mismatch', 'checksum-mismatch',
+      'packwiz-mismatch', 'orphan-draft', 'annotated']) {
+      const calls = [], sleeps = [];
+      let lists = 0, created = false;
+      const existingTag = !['delayed', 'timeout', 'orphan-draft'].includes(scenario);
+      const release = {tag_name:manifest.tag, draft:scenario !== 'public', id:42,
+        assets: names.map(name => ({name}))};
+      if (scenario === 'extra-asset') release.assets.push({name:'extra.jar'});
+      if (scenario === 'missing-asset') release.assets.pop();
+      const gh = (...args) => {
+        calls.push(args);
+        if (args.includes('--slurp')) {
+          lists++;
+          if (scenario === 'timeout' || (scenario === 'delayed' && lists <= 4)
+            || (scenario === 'tag-only' && !created)) return '[[]]';
+          return JSON.stringify([scenario === 'duplicates' ? [release, {...release, id:43}] : [release]]);
+        }
+        if (args.some(v => v.includes('matching-refs'))) return JSON.stringify(existingTag
+          ? [{ref:'refs/tags/' + manifest.tag, object:{type:scenario === 'annotated' ? 'tag' : 'commit',
+            sha:scenario === 'wrong-sha' ? 'b'.repeat(40) : sha}}] : []);
+        if (args.some(v => v.includes('/git/tags/'))) return JSON.stringify({object:{type:'commit', sha}});
+        if (args[0] === 'release' && args[1] === 'create') created = true;
+        if (args[0] === 'release' && args[1] === 'download') {
+          const dest = args[args.indexOf('--dir') + 1];
+          for (const name of names) fs.copyFileSync(path.join(dir, name), path.join(dest, name));
+          const corrupt = {'jar-mismatch':manifest.jarFilename, 'checksum-mismatch':manifest.jarFilename + '.sha256',
+            'packwiz-mismatch':'roundwood.pw.toml'}[scenario];
+          if (corrupt) fs.writeFileSync(path.join(dest, corrupt), 'different bytes');
+        }
+        return '';
+      };
+      const run = () => publishRelease(manifest, dir, root, 'owner/repo', sha, gh, ms => sleeps.push(ms));
+      const succeeds = ['delayed', 'resume', 'tag-only', 'annotated'].includes(scenario);
+      const errors = {timeout:/private draft/, 'wrong-sha':/built commit/, public:/private draft/,
+        duplicates:/private draft/, 'extra-asset':/asset set/, 'missing-asset':/asset set/,
+        'jar-mismatch':/SHA-256 mismatch/, 'checksum-mismatch':/SHA-256 mismatch/,
+        'packwiz-mismatch':/SHA-256 mismatch/, 'orphan-draft':/without.*tag/};
+      if (succeeds) run(); else assert.throws(run, errors[scenario], scenario);
+      assert.equal(calls.some(args => args.includes('PATCH')), succeeds, scenario);
+      assert.equal(calls.some(args => args.includes('POST')), ['delayed', 'timeout'].includes(scenario), scenario);
+      assert.equal(created, ['delayed', 'timeout', 'tag-only'].includes(scenario), scenario);
+      assert.equal(sleeps.length, scenario === 'delayed' ? 3 : scenario === 'timeout' ? 9 : 0, scenario);
+      assert(sleeps.every(ms => ms === 3000));
+      assert(!fs.readdirSync(root).some(name => name.startsWith('.release-readback-')));
+    }
   } finally { fs.rmSync(root, {recursive:true, force:true}); }
 });
