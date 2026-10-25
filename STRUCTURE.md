@@ -41,6 +41,9 @@ Each `mods/<Name>/` is its own repo and declares its own Layout.
 `tools/mod-template/gradle/verify-release-jar.gradle` owns reproducible archive settings, archive validation and its synthetic
 contamination tests. Optional `.ci/mod.json` `jar` checks declare `requiredEntries` (entry names),
 `manifestContains` (literal manifest substrings), and `entryContains` (`{entry, contains}` pairs).
+`forbiddenEntries` uses case-sensitive Ant path patterns; `manifestExcludes` rejects case-insensitive
+manifest substrings. `entryEquals` maps entry names to exact text (CRLF normalized and edge whitespace
+trimmed), for singleton discovery files. Content substring checks also normalize CRLF.
 Lists may be omitted; supplied values must be non-empty strings. These checks run in the same
 guard as archive isolation. `gametests: true` also requires a `runGameTestServer` task.
 `.ci/mod.json` and release notes stay per mod. The sync list also maps

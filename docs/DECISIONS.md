@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-10-25 - Declarative negative jar checks for compile stubs
+
+CorgiKubeJSCompat needs explicit dependency-package exclusions and absence of agent/mixin
+activation. Extend the existing shared guard with forbiddenEntries (Ant paths), manifestExcludes
+(case-insensitive text), and entryEquals (normalized exact text for plugin discovery). Keep
+the existing main-package isolation as an independent defense. Synthetic jars exercise each
+new rejection and invalid configuration in testReleaseJarVerifier; no publication policy changes.
+
 ## 2026-10-25 - CI rollout and current action majors
 
 The canonical template now pins checkout 7.0.1, setup-java 6.1.0, upload-artifact 7.0.2,
