@@ -79,4 +79,9 @@ preferences are recorded, not the Evil Eye pack repo (which only consumes jars).
 - **Fixes come with a guard.** A visual regression (z-fighting, lost blockstate, texture bleed) gets
   a cheap automated check so it cannot return.
 - **Time is never a factor** in recommendations; pick the better result, not the faster one.
+- **Proportionate verification** (owner ruling 2026-10-24, after a ~100-line compat mod spent
+  hours booting the full pack): a small mod gets its build, unit tests and a jar check, plus at
+  most ONE full-pack boot (~9 min each). Never plan repeated full-pack boots, timing samples or
+  multi-scenario runtime proofs; the pack and the owner's play are the integration test. Cut an
+  over-sized verification plan from another session rather than passing it through.
 - Sole dev, no pull requests: merge straight to `main`. Pushes and reviews need the owner's go-ahead.
