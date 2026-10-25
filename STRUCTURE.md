@@ -37,7 +37,7 @@ Each `mods/<Name>/` is its own repo and declares its own Layout.
 ## Components (root repo)
 
 `tools/mod-template/.github/workflows/` owns the shared push/release jobs;
-`tools/mod-template/gradle/verify-release-jar.gradle` owns archive validation and its synthetic
+`tools/mod-template/gradle/verify-release-jar.gradle` owns reproducible archive settings, archive validation and its synthetic
 contamination tests. `.ci/mod.json` and release notes stay per mod. The sync list also maps
 `tools/test-world/datapack/` into standalone repos; no parent workspace is needed in CI.
 

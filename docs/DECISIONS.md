@@ -30,9 +30,11 @@ containing `-` are prereleases; stable latest never moves backward. The owner do
 publish by hand; the pack session consumes the published `.pw.toml` asset.
 
 Jobs run on GitHub-hosted Ubuntu with Java 17. build-host remains for manual qualification.
-Roundwood is the pilot; other mods are not migrated. No candidate selection, provenance
-bundles or resume service. A partial draft/tag requires deliberate recovery before retrying;
-publication never replaces bytes or moves an existing tag.
+Roundwood is the pilot; other mods are not migrated. No candidate selection or provenance
+bundles. A re-dispatch resumes only a draft whose tag points at the exact built SHA and whose
+asset names and SHA-256s all match the rebuilt assets (archives are reproducible for this);
+partial uploads, public releases and duplicate matches still need deliberate recovery.
+Publication never replaces bytes or moves an existing tag.
 
 ## 2026-10-24 - World-local dimension override and separate Flat Test templates
 
