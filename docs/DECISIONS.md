@@ -2,6 +2,29 @@
 
 Newest first.
 
+## 2026-10-25 - CI rollout and current action majors
+
+The canonical template now pins checkout 7.0.1, setup-java 6.1.0, upload-artifact 7.0.2,
+download-artifact 8.0.2 and gradle/actions 6.4.0. Pins are checked against repository commits
+with the workflow guard's explicit online mode before adoption. Offline tests mock that resolver,
+including the nonexistent setup-java pin failure that syntax checks missed.
+
+Upstream major-release review: [checkout v7](https://github.com/actions/checkout/releases/tag/v7.0.0)
+restricts fork checkout on pull_request_target/workflow_run (neither is used here);
+[setup-java v6](https://github.com/actions/setup-java/releases/tag/v6.0.0) retains our Temurin/version
+inputs (the renamed jdk-file input is unused). [Upload v7](https://github.com/actions/upload-artifact/releases/tag/v7.0.0)
+adds opt-in direct single-file upload; keep the default archive mode for our multi-file handoff.
+[Download v8](https://github.com/actions/download-artifact/releases/tag/v8.0.0) keeps artifact-ids
+and extraction, and fails digest mismatches by default. Keep merge-multiple for the existing
+build/ci layout. [Gradle v6](https://github.com/gradle/actions/releases/tag/v6.0.0) removes old
+configuration-cache support (unused here); caching is now separately licensed under Gradle's
+terms. Main-only cache writes remain configured. Hosted Ubuntu runners supply the current runtime.
+
+HerbalWitch, DankRecipeTransfer and FlatWorldFix adopt the standalone template; Roundwood's
+next sync belongs to its release session. HerbalWitch retains its art and qualification wiring;
+FlatWorldFix's dedicated-server proofs are not Forge GameTests and remain manual qualification.
+No release publication policy changes or version bumps are part of this rollout.
+
 ## 2026-10-25 - Node release policy and one Gradle-resolved manifest
 
 Gradle resolves mod identity, display name, version, tag, pack side, jar filename and prerelease

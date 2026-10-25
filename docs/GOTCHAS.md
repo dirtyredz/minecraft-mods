@@ -1,5 +1,10 @@
 # Gotchas
 
+- **A full SHA can still be nonexistent.** Whenever action pins change, run both offline workflow
+  validation and `node tools/check-ci-workflows.mjs --online --yaml <installed-yaml-module-file>`.
+  The online guard needs authenticated `gh` read access and verifies repository commits (including
+  actions in subdirectories). API/auth/network errors fail closed; offline syntax alone is not evidence.
+
 - **build-host verifier deployment is paired.** Copy the canonical `.ci/scripts/verify-gametest.mjs`
   beside `run-suite.ps1` when deploying the runner; missing verifier fails GameTest jobs closed.
 - **Release manifests travel with the exact artifact.** Keep `build/ci/release.json` beside the

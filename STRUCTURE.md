@@ -44,8 +44,11 @@ contamination tests. `.ci/mod.json` and release notes stay per mod. The sync lis
 The root fast gate is `node --test tools/ci-test/*.test.mjs`,
 `node tools/test-sync-mod-files.mjs`, `tools/sync-mod-files.ps1 -Check -Mod <pilot-path>`,
 and `git diff --check`. Workflow validation is
-`node tools/check-ci-workflows.mjs <installed-yaml-module-path>` (the existing Node `yaml`
-module, no download). Parse changed PowerShell with `System.Management.Automation.Language.Parser.ParseFile`.
+`node tools/check-ci-workflows.mjs --yaml <installed-yaml-module-file>` (the existing Node `yaml`
+module entry file, no download; omit `--yaml` if locally resolvable). Run it again with `--online`
+whenever action pins change: read-only `gh api` checks every distinct repository/commit and fails
+closed on missing pins or API errors. `--help` explains arguments; workflow directories are not
+accepted. Parse changed PowerShell with `System.Management.Automation.Language.Parser.ParseFile`.
 Roundwood's local fast gate is `./gradlew --offline test build verifyReleaseJar`; this includes
 synthetic jar contamination and world-staging tests. Long GameTests remain on build-host.
 
