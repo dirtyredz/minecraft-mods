@@ -1,8 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseArgs, verifyPins} from '../check-ci-workflows.mjs';
+import {parseArgs, verifyPins, verifyWiring} from '../check-ci-workflows.mjs';
 
 const sha = 'a'.repeat(40);
+
+function wiringFixture() {
+  const job = () => ({steps: [
+    {uses: `actions/checkout@${sha}`, with: {'persist-credentials': false}},
+    {uses: './.github/actions/setup-mod-build'}, {run: 'node .ci/scripts/verify.mjs'}
+  ]});
+  const ci = {jobs: {build: job()}};
+  const release = {jobs: {verify: job(), gametest: job(), build: job(), publish: {
+    needs: ['verify', 'gametest', 'build'], steps: [
+      {uses: `actions/checkout@${sha}`},
+      {uses: `actions/download-artifact@${sha}`, with: {
+        'artifact-ids': '${{ needs.build.outputs.artifact-id }}', path: 'build/ci'}}
+    ]
+  }}};
+  release.jobs.build.steps.push({id: 'upload', uses: `actions/upload-artifact@${sha}`,
+    with: {path: 'build/ci/release.json\nbuild/ci/release/*'}});
+  return [ci, release];
+}
+
+test('workflow wiring tolerates unrelated steps around required actions', () => {
+  const [ci, release] = wiringFixture();
+  for (const job of [ci.jobs.build, ...Object.values(release.jobs)]) {
+    job.steps.unshift({run: 'echo preparing'});
+    job.steps.push({run: 'echo finished'});
+  }
+  verifyWiring(ci, release);
+});
+
+test('workflow wiring rejects missing setup and incorrect artifact handoff', () => {
+  const [ci, release] = wiringFixture();
+  verifyWiring(ci, release);
+  ci.jobs.build.steps.splice(1, 1);
+  assert.throws(() => verifyWiring(ci, release));
+  const [otherCi, otherRelease] = wiringFixture();
+  otherRelease.jobs.publish.steps[1].with['artifact-ids'] = 'latest';
+  assert.throws(() => verifyWiring(otherCi, otherRelease));
+});
 
 test('online guard rejects the nonexistent full-SHA pin that offline syntax accepts', () => {
   assert.throws(() => verifyPins([`actions/setup-java@${sha}`], () => {

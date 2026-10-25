@@ -50,6 +50,29 @@ export function verifyPins(pins, resolver = resolveCommit) {
   return checked.size;
 }
 
+export function verifyWiring(ci, release) {
+  for (const job of [ci.jobs.build, release.jobs.verify, release.jobs.gametest, release.jobs.build]) {
+    const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
+    const setup = job.steps.find(step => step.uses === './.github/actions/setup-mod-build');
+    assert(checkout, 'Missing checkout action');
+    assert(setup, 'Missing setup-mod-build action');
+    assert.equal(checkout.with['persist-credentials'], false);
+    assert(job.steps.indexOf(checkout) < job.steps.indexOf(setup), 'Checkout must precede local setup');
+  }
+  for (const job of [ci.jobs.build, release.jobs.verify]) {
+    assert(job.steps.some(step => step.run === 'node .ci/scripts/verify.mjs'));
+  }
+  assert.deepEqual(release.jobs.publish.needs, ['verify', 'gametest', 'build']);
+  const download = release.jobs.publish.steps.find(step => step.uses?.startsWith('actions/download-artifact@'));
+  const upload = release.jobs.build.steps.find(step => step.id === 'upload');
+  assert(download, 'Missing release artifact download');
+  assert(upload, 'Missing release artifact upload');
+  assert.match(upload.uses, /^actions\/upload-artifact@/);
+  assert.equal(download.with['artifact-ids'], '${{ needs.build.outputs.artifact-id }}');
+  assert.equal(download.with.path, 'build/ci');
+  assert.equal(upload.with.path.trim(), 'build/ci/release.json\nbuild/ci/release/*');
+}
+
 export function main(args = process.argv.slice(2)) {
   const options = parseArgs(args);
   if (options.help) { console.log(usage); return; }
@@ -72,18 +95,7 @@ export function main(args = process.argv.slice(2)) {
     for (const child of Object.values(value)) inspect(child);
   }
   for (const doc of [ci, release, setup]) inspect(doc);
-  for (const job of [ci.jobs.build, release.jobs.verify, release.jobs.gametest, release.jobs.build]) {
-    assert.match(job.steps[0].uses, /^actions\/checkout@/);
-    assert.equal(job.steps[0].with['persist-credentials'], false);
-    assert.equal(job.steps[1].uses, './.github/actions/setup-mod-build');
-  }
-  for (const job of [ci.jobs.build, release.jobs.verify]) {
-    assert(job.steps.some(step => step.run === 'node .ci/scripts/verify.mjs'));
-  }
-  assert.deepEqual(release.jobs.publish.needs, ['verify', 'gametest', 'build']);
-  assert.equal(release.jobs.publish.steps[1].with['artifact-ids'], '${{ needs.build.outputs.artifact-id }}');
-  assert.equal(release.jobs.publish.steps[1].with.path, 'build/ci');
-  assert.equal(release.jobs.build.steps.at(-1).with.path.trim(), 'build/ci/release.json\nbuild/ci/release/*');
+  verifyWiring(ci, release);
   assert.equal(setup.runs.using, 'composite');
   console.log(`PASS workflow YAML, ${pins.length} full-SHA pins, setup/verify wiring and exact artifact handoff`);
 
