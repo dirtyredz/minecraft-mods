@@ -1,5 +1,15 @@
 # Gotchas
 
+- **Hosted CI starts cold.** Forge dependency and transformation caches can take most of the
+  first 20-minute build window; only main writes the shared Gradle cache. A cold-run timeout
+  needs diagnosis from the workflow log, not a local full build.
+- **Draft assets are not public.** The generated packwiz URL becomes usable by the pack session
+  only after the workflow verifies the uploaded bytes and publishes. A rerun refuses any existing
+  release or tag, including a partial draft; recovery needs owner-authorized cleanup before retrying.
+- **CI rollout is explicit.** `sync-mod-files.ps1 -Mod <path>[,<path>...]` accepts standalone
+  worktrees. The expanded check reports missing CI files on un-migrated mods; do not sync other
+  repos merely to silence it during the Roundwood pilot.
+
 - **Superflat selection can still produce Terralith noise terrain.** Its explicit overworld
   dimension wins over the selected preset at `WorldDimensions.bake`. Disabling structures alone
   does not disable terrain/features. Use the world-local override and separately generated

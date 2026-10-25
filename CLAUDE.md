@@ -33,6 +33,9 @@ and never lists a nested repo's internals.
 - **RedzCore rule:** only code used by two or more mods moves into RedzCore, and a mod depends on it
   only once it actually uses it.
 - **Versioning:** `mod_version` in the mod's `gradle.properties` only.
+- **CI releases:** pushes run hosted checks only. After green main CI, the agent dispatches
+  `release.yml`: verify, GameTests, build, draft, SHA-256 readback, publish. Commit versioned notes;
+  the pack consumes `.pw.toml`. The owner authorizes dispatch, never publishes by hand.
 - Never commit `build/`, `run/` or jars.
 - **Job artifacts** (dispatch prompts, plans, previews, logs, owner screenshots) go in
   `~/projects/artifacts/minecraft-mods/jobs/<YYYY-MM-DD-task>/`, never in this repo.

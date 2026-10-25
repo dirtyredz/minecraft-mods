@@ -2,6 +2,22 @@
 
 Newest first.
 
+## 2026-10-25 - Lean hosted CI following Command Deck's release model
+
+Pushes test, build, verify the final jar and check datagen drift; they publish nothing.
+Releases are deliberate: the agent dispatches `release.yml` on main after green CI and owner
+authorization. Read-only verify and nonzero successful GameTests (where configured) gate a
+separate build; the publisher consumes its exact artifact ID, refuses reused releases/tags,
+creates the tag at the built commit, uploads a draft, reads every asset back and compares
+SHA-256 before publishing. Versioned notes are required. Versions starting with `0.` or
+containing `-` are prereleases; stable latest never moves backward. The owner does not
+publish by hand; the pack session consumes the published `.pw.toml` asset.
+
+Jobs run on GitHub-hosted Ubuntu with Java 17. build-host remains for manual qualification.
+Roundwood is the pilot; other mods are not migrated. No candidate selection, provenance
+bundles or resume service. A partial draft/tag requires deliberate recovery before retrying;
+publication never replaces bytes or moves an existing tag.
+
 ## 2026-10-24 - World-local dimension override and separate Flat Test templates
 
 Flat testing uses `tools/test-world/datapack/` inside new validated profile-specific saves.

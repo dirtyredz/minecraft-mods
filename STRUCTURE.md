@@ -22,6 +22,16 @@ Each `mods/<Name>/` is its own repo and declares its own Layout.
 
 ## Components (root repo)
 
+`tools/mod-template/.github/workflows/` owns the shared push/release jobs;
+`tools/mod-template/gradle/verify-release-jar.gradle` owns archive validation and its synthetic
+contamination tests. `.ci/mod.json` and release notes stay per mod. The sync list also maps
+`tools/test-world/datapack/` into standalone repos; no parent workspace is needed in CI.
+
+The root fast gate is `node tools/test-sync-mod-files.mjs` (PowerShell fixtures for explicit
+targets and drift), `tools/sync-mod-files.ps1 -Check -Mod <pilot-path>`, and `git diff --check`.
+Workflow YAML and embedded Bash/Python also need syntax validation when edited; the final-jar
+guard tests run as part of `verifyReleaseJar` on build-host.
+
 `tools/test-world/` owns canonical flat-world datapack assets, offline Forge provisioning,
 profile-specific generation, NBT/region validation and installation. Usage and verification:
 [TEST-WORLDS](docs/TEST-WORLDS.md). Generated jobs live in ignored `.test-world-artifacts/`.
