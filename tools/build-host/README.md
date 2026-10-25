@@ -29,6 +29,13 @@ are set per command inside `run-suite.ps1` (Java 8 javapath comes first on the m
 - `gradle-home` - `GRADLE_USER_HOME` (Forge/MC caches; shared by both mods).
 - `queue\`, `lock\` - job queue tickets and the single-job lock. `downloads\` - installer leftovers.
 - `run-suite.ps1` - the runner.
+- `verify-gametest.mjs` - deploy from root
+  `tools/mod-template/.ci/scripts/verify-gametest.mjs` beside the runner when updating it.
+  There is one canonical source; do not maintain a runner-specific copy in this repo.
+  Node 22 reads completion counts and required failures. Requested `runGameTestServer` tasks
+  fail with exit 126 if their log is missing, incomplete, zero-test or has required failures.
+  The runner-owned verifier also covers older/unmigrated mod refs. Missing verifier fails closed.
+  Updating this mirror does not deploy to build-host; deploy both files together in an authorized session.
 
 ## How a job runs
 

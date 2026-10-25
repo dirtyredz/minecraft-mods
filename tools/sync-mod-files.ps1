@@ -11,23 +11,28 @@ param([switch]$Check, [string[]]$Mod)
 
 $ErrorActionPreference = 'Stop'
 
-$templateRoot = Join-Path $PSScriptRoot 'mod-template'
 $modsRoot     = Join-Path $PSScriptRoot '..\mods'
 
 $canonical = @(
-    'gradlew',
-    'gradlew.bat',
-    'gradle/wrapper/gradle-wrapper.jar',
-    'gradle/wrapper/gradle-wrapper.properties',
-    '.gitattributes',
-    '.gitignore',
-    '.github/workflows/ci.yml',
-    '.github/workflows/release.yml',
-    'gradle/verify-release-jar.gradle',
-    'tools/test-world/datapack/pack.mcmeta',
-    'tools/test-world/datapack/data/minecraft/dimension/overworld.json',
-    'tools/test-world/datapack/data/minecraft/tags/functions/load.json',
-    'tools/test-world/datapack/data/mod_test_world/functions/quiet.mcfunction'
+    @{ rel = 'gradlew'; src = Join-Path $PSScriptRoot 'mod-template/gradlew' }
+    @{ rel = 'gradlew.bat'; src = Join-Path $PSScriptRoot 'mod-template/gradlew.bat' }
+    @{ rel = 'gradle/wrapper/gradle-wrapper.jar'; src = Join-Path $PSScriptRoot 'mod-template/gradle/wrapper/gradle-wrapper.jar' }
+    @{ rel = 'gradle/wrapper/gradle-wrapper.properties'; src = Join-Path $PSScriptRoot 'mod-template/gradle/wrapper/gradle-wrapper.properties' }
+    @{ rel = '.gitattributes'; src = Join-Path $PSScriptRoot 'mod-template/.gitattributes' }
+    @{ rel = '.gitignore'; src = Join-Path $PSScriptRoot 'mod-template/.gitignore' }
+    @{ rel = '.github/workflows/ci.yml'; src = Join-Path $PSScriptRoot 'mod-template/.github/workflows/ci.yml' }
+    @{ rel = '.github/workflows/release.yml'; src = Join-Path $PSScriptRoot 'mod-template/.github/workflows/release.yml' }
+    @{ rel = 'gradle/verify-release-jar.gradle'; src = Join-Path $PSScriptRoot 'mod-template/gradle/verify-release-jar.gradle' }
+    @{ rel = 'tools/test-world/datapack/pack.mcmeta'; src = Join-Path $PSScriptRoot '../tools/test-world/datapack/pack.mcmeta' }
+    @{ rel = 'tools/test-world/datapack/data/minecraft/dimension/overworld.json'; src = Join-Path $PSScriptRoot '../tools/test-world/datapack/data/minecraft/dimension/overworld.json' }
+    @{ rel = 'tools/test-world/datapack/data/minecraft/tags/functions/load.json'; src = Join-Path $PSScriptRoot '../tools/test-world/datapack/data/minecraft/tags/functions/load.json' }
+    @{ rel = 'tools/test-world/datapack/data/mod_test_world/functions/quiet.mcfunction'; src = Join-Path $PSScriptRoot '../tools/test-world/datapack/data/mod_test_world/functions/quiet.mcfunction' }
+    @{ rel = 'gradle/test-world.gradle'; src = Join-Path $PSScriptRoot 'mod-template/gradle/test-world.gradle' }
+    @{ rel = 'gradle/gametest-world.gradle'; src = Join-Path $PSScriptRoot 'mod-template/gradle/gametest-world.gradle' }
+    @{ rel = '.ci/scripts/release.mjs'; src = Join-Path $PSScriptRoot 'mod-template/.ci/scripts/release.mjs' }
+    @{ rel = '.ci/scripts/verify.mjs'; src = Join-Path $PSScriptRoot 'mod-template/.ci/scripts/verify.mjs' }
+    @{ rel = '.ci/scripts/verify-gametest.mjs'; src = Join-Path $PSScriptRoot 'mod-template/.ci/scripts/verify-gametest.mjs' }
+    @{ rel = '.github/actions/setup-mod-build/action.yml'; src = Join-Path $PSScriptRoot 'mod-template/.github/actions/setup-mod-build/action.yml' }
 )
 
 $mods = @()
@@ -46,9 +51,9 @@ if ($Mod) {
 
 $drift = 0
 foreach ($targetMod in $mods) {
-    foreach ($rel in $canonical) {
-        $src = Join-Path $templateRoot $rel
-        if ($rel.StartsWith('tools/test-world/')) { $src = Join-Path (Split-Path $PSScriptRoot -Parent) $rel }
+    foreach ($entry in $canonical) {
+        $rel = $entry.rel
+        $src = $entry.src
         $dst = Join-Path $targetMod.FullName $rel
         if (-not (Test-Path $src)) { throw "Canonical file missing: $src" }
 

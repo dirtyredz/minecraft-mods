@@ -134,9 +134,16 @@ try {
     if ($h -match 'skipped="(\d+)"')  { $skip  += [int]$Matches[1] }
   }
   $gt = ''
-  if (Test-Path $LogFile) {
-    $m = Select-String -Path $LogFile -Pattern 'All (\d+) required tests passed|(\d+) required tests failed|GameTest.*(\d+) tests' | Select-Object -Last 1
-    if ($m) { $gt = $m.Line.Trim() }
+  if ($Tasks -match '(?:^|\s)(?:\S*:)?runGameTestServer(?:\s|$)') {
+    # Deploy the canonical .ci/scripts verifier beside this runner (see README).
+    # It is runner-owned so old/unmigrated refs receive the same completion policy.
+    try {
+      $gt = (& "$Node\node.exe" "$PSScriptRoot\verify-gametest.mjs" $LogFile 2>&1 | Out-String).Trim()
+      if ($LASTEXITCODE -ne 0) { throw $gt }
+    } catch {
+      $gt = "$_"
+      if ($exit -eq 0) { $exit = 126; $reason = "Invalid GameTest run: $gt" }
+    }
   }
   $dur = [int]((Get-Date) - $started).TotalSeconds
   $status = if ($exit -eq 0) { 'PASS' } else { 'FAIL' }

@@ -2,6 +2,22 @@
 
 Newest first.
 
+## 2026-10-25 - Node release policy and one Gradle-resolved manifest
+
+Gradle resolves mod identity, display name, version, tag, pack side, jar filename and prerelease
+flag once into `build/ci/release.json`, after the final jar passes verification. The exact build
+artifact carries this manifest alongside `release/`; publishing never reparses properties or
+mod metadata. Node scripts under the synced `.ci/scripts/` own asset generation, reuse refusal,
+stable-version ordering, draft readback and publish. Root `node:test` fixtures exercise these
+policies with a fake GitHub command port; they never write to GitHub.
+
+Node uses only built-ins, matches existing root tooling and build-host's installed Node 22, and avoids
+maintaining Python and PowerShell policy variants. CI and build-host use the same positive-completion,
+zero-required-failures GameTest verifier; optional failures are informational. Deploy that script
+beside the build-host runner when updating it. Hosted Java/Gradle setup is a local composite; checkout
+must remain pinned in each job to bootstrap the local action. CI and release share one verify
+entry point. Other-mod rollout remains explicit; HerbalWitch is untouched in this change.
+
 ## 2026-10-25 - Lean hosted CI following Command Deck's release model
 
 Pushes test, build, verify the final jar and check datagen drift; they publish nothing.

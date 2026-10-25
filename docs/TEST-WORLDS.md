@@ -87,9 +87,14 @@ Scan every installed save; installation also compares every copied file hash. Ro
 lint or typecheck command. Parse PowerShell with
 `System.Management.Automation.Language.Parser.ParseFile`; no mod build is needed here.
 
-GameTest Gradle helpers remain unchanged. A follow-up must copy this pack byte-for-byte into each
-independent mod repo, stage it before fresh-world loading, enable it last and retain the existing
-ServerStartedEvent spawning guard. No runtime relative imports into another repo; preserve
+Roundwood uses the synced `gradle/gametest-world.gradle` helper and byte-identical standalone
+pack. `gradle/test-world.gradle` defines pack name, paths and forbidden release-resource rules
+for both staging and the final-jar guard. The helper derives `mod:<id>` from `mod_id`, enables
+the pack last and preserves existing save data. `testGameTestWorld` checks alternate mod identity,
+pack bytes and existing-save preservation without Forge startup. The ServerStartedEvent spawning
+guard remains in place. The template is a drop-in for HerbalWitch's one-argument `gameTestWorld`
+calls after syncing the helper, its definition and datapack; HerbalWitch rollout is deferred.
+No runtime relative imports into another repo; preserve
 restart/save-upgrade fixtures. Roundwood's existing `packModsDir` door profile is not a full-pack
 worldgen test; this tool does not change that Gradle profile's meaning.
 

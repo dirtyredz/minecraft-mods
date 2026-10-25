@@ -25,6 +25,16 @@ try {
   run('-Mod ' + quote(first), 0);
   assert(!fs.existsSync(path.join(second, 'gradlew')), 'Unselected mod was changed');
   run('-Mod ' + quote(first) + ' -Check', 0);
+  for (const rel of ['gradle/gametest-world.gradle', 'gradle/test-world.gradle',
+    '.ci/scripts/release.mjs', '.ci/scripts/verify.mjs', '.ci/scripts/verify-gametest.mjs',
+    '.github/actions/setup-mod-build/action.yml']) {
+    assert.deepEqual(fs.readFileSync(path.join(first, rel)), fs.readFileSync(path.join(root, 'tools/mod-template', rel)));
+  }
+  const pack = 'tools/test-world/datapack/data/minecraft/dimension/overworld.json';
+  assert.deepEqual(fs.readFileSync(path.join(first, pack)), fs.readFileSync(path.join(root, pack)));
+  fs.appendFileSync(path.join(first, pack), '\n');
+  assert(run('-Mod ' + quote(first) + ' -Check', 1).includes('DRIFT mod a/' + pack));
+  run('-Mod ' + quote(first), 0);
   fs.appendFileSync(path.join(first, '.gitignore'), '# drift\n');
   assert(run('-Mod ' + quote(first) + ' -Check', 1).includes('DRIFT'));
   run('-Mod @(' + [first, second].map(quote).join(',') + ')', 0);
@@ -32,7 +42,7 @@ try {
   assert.equal(fs.readFileSync(path.join(first, '.github/workflows/release.yml'), 'utf8'),
     fs.readFileSync(path.join(second, '.github/workflows/release.yml'), 'utf8'));
   run('-Mod ' + quote(scratch), 1);
-  console.log('PASS sync: paths with spaces, selection isolation, drift rejection, multi-target repair, invalid mod rejection');
+  console.log('PASS sync: paths with spaces, selection isolation, explicit source roots, shared CI/world files, drift rejection, multi-target repair, invalid mod rejection');
 } finally {
   assert.equal(path.dirname(path.resolve(scratch)), root);
   assert(path.basename(scratch).startsWith('.sync-fixture-'));

@@ -15,8 +15,22 @@ Two layers of git:
 
 ## Layout
 
+```text
+tools/
+  mod-template/{.github/{workflows,actions/setup-mod-build},.ci/scripts,gradle}
+  build-host/
+  test-world/{datapack,test}
+  ci-test/
+docs/
+```
+
 - `tools/` — cross-mod tooling and the canonical shared mod files (`tools/mod-template/`)
 - `docs/` — workspace decisions and gotchas
+
+- `tools/mod-template/` - canonical standalone CI workflows, composite action, Node scripts and Gradle helpers.
+- `tools/build-host/` - remote runner and deployment instructions; uses the canonical GameTest verifier.
+- `tools/test-world/` - canonical datapack plus offline world generation, validation and tests.
+- `tools/ci-test/` - root-only release policy and GameTest fixtures (never synced).
 
 Each `mods/<Name>/` is its own repo and declares its own Layout.
 
@@ -27,10 +41,19 @@ Each `mods/<Name>/` is its own repo and declares its own Layout.
 contamination tests. `.ci/mod.json` and release notes stay per mod. The sync list also maps
 `tools/test-world/datapack/` into standalone repos; no parent workspace is needed in CI.
 
-The root fast gate is `node tools/test-sync-mod-files.mjs` (PowerShell fixtures for explicit
-targets and drift), `tools/sync-mod-files.ps1 -Check -Mod <pilot-path>`, and `git diff --check`.
-Workflow YAML and embedded Bash/Python also need syntax validation when edited; the final-jar
-guard tests run as part of `verifyReleaseJar` on build-host.
+The root fast gate is `node --test tools/ci-test/*.test.mjs`,
+`node tools/test-sync-mod-files.mjs`, `tools/sync-mod-files.ps1 -Check -Mod <pilot-path>`,
+and `git diff --check`. Workflow validation is
+`node tools/check-ci-workflows.mjs <installed-yaml-module-path>` (the existing Node `yaml`
+module, no download). Parse changed PowerShell with `System.Management.Automation.Language.Parser.ParseFile`.
+Roundwood's local fast gate is `./gradlew --offline test build verifyReleaseJar`; this includes
+synthetic jar contamination and world-staging tests. Long GameTests remain on build-host.
+
+`gradle/test-world.gradle` is the shared staging/forbidden-resource definition.
+`verifyReleaseJar` emits `build/ci/release.json` beside the staged jar directory; the release
+artifact carries both, and publishing uses only that manifest. `.ci/scripts/release.mjs`
+owns assets and publication policy; `verify.mjs` is the shared hosted verify entry point.
+Checkout remains a pinned bootstrap step because a local composite cannot run before checkout.
 
 `tools/test-world/` owns canonical flat-world datapack assets, offline Forge provisioning,
 profile-specific generation, NBT/region validation and installation. Usage and verification:
@@ -43,6 +66,8 @@ profile-specific generation, NBT/region validation and installation. Usage and v
 | **Shared mod files** | Canonical Gradle wrapper and git config copied into every mod | `tools/mod-template/` | edit here, then run the sync |
 | **Sync tooling** | Distribute canonical files byte-identical; detect drift | `tools/sync-mod-files.ps1` | add a path to the canonical list |
 | **build-host test client** | Run long Gradle suites on the remote machine build-host, queued, one at a time | `tools/build-host-test.ps1`, runner + README mirror in `tools/build-host/` | add a mod: create its bare repo on build-host, extend the `-Mod` ValidateSet |
+| **Mod CI templates** | Hosted gates, resolved release manifest and tested publication policy | `tools/mod-template/{.github,.ci/scripts,gradle}`, `tools/ci-test/` | edit canonical files and tests, sync the pilot |
+| **Test-world tooling** | Canonical flat datapack and offline save generation/validation | `tools/test-world/`, `tools/mod-template/gradle/{test-world,gametest-world}.gradle` | share staging and jar exclusions through the world definition |
 | **Repo meta** | How to work here and the multi-repo boundary | `CLAUDE.md`, `.gitignore`, `.gitattributes` | edit when conventions change |
 
 _Living doc - refresh with /project-docs when it drifts._

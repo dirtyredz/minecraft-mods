@@ -1,5 +1,10 @@
 # Gotchas
 
+- **build-host verifier deployment is paired.** Copy the canonical `.ci/scripts/verify-gametest.mjs`
+  beside `run-suite.ps1` when deploying the runner; missing verifier fails GameTest jobs closed.
+- **Release manifests travel with the exact artifact.** Keep `build/ci/release.json` beside the
+  `release/` asset directory in upload/download wiring; it is metadata, not a fourth release asset.
+
 - **Hosted CI starts cold.** Forge dependency and transformation caches can take most of the
   first 20-minute build window; only main writes the shared Gradle cache. A cold-run timeout
   needs diagnosis from the workflow log, not a local full build.
