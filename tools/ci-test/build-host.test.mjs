@@ -39,3 +39,28 @@ ${adapter}
     }
   } finally { fs.rmSync(dir, {recursive:true, force:true}); }
 });
+
+test('build-host rejects dot-segment and separator repo names and guards the world delete by canonical path', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const source = fs.readFileSync(path.join(root, 'tools/build-host/run-suite.ps1'), 'utf8');
+  const check = source.split(/\r?\n/).find(line => line.includes('-notmatch') && line.includes('bad repo name'));
+  assert(check, 'repo-name validation line missing');
+  const modsDir = path.join(root, 'mods'); // absent in a linked worktree (mods are separate repos)
+  const modNames = fs.existsSync(modsDir) ? fs.readdirSync(modsDir, {withFileTypes: true}).filter(e => e.isDirectory()).map(e => e.name)
+    : ['CorgiKubeJSCompat', 'DankRecipeTransfer', 'FlatWorldFix', 'HerbalWitch', 'RedzCore', 'Roundwood'];
+  const cases = [['..', false], ['.', false], ['a\..\..', false], ['a/b', false], ['a\b', false], ['a.b', false], ['', false], ['-x', false], ['Good_Mod-1', true],
+    ...modNames.map(name => [name, true])];
+  const quote = text => "'" + text.replaceAll("'", "''") + "'";
+  const script = `$ErrorActionPreference = 'Stop'
+$out = @()
+foreach ($Repo in @(${cases.map(([name]) => quote(name)).join(',')})) {
+  try { ${check}; $out += 'ok' } catch { $out += 'rejected' }
+}
+$out -join ','
+`;
+  const result = spawnSync('powershell', ['-NoProfile', '-Command', script], {encoding: 'utf8'});
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.stdout.trim().split(','), cases.map(([, ok]) => ok ? 'ok' : 'rejected'));
+  assert(source.includes('[System.IO.Path]::GetFullPath("$work\run\gametest\world")'));
+  assert(source.includes('StartsWith($workRoot, [StringComparison]::OrdinalIgnoreCase)'));
+});

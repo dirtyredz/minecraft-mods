@@ -21,7 +21,7 @@ $Jdk    = 'C:\Tools\temurin-17'
 $Node   = 'C:\ProgramData\CommandDeckCI\tools\node-22.20.0'   # read-only use
 $Git    = 'C:\Program Files\Git\cmd\git.exe'
 
-if ($Repo -notmatch '^[A-Za-z0-9_.-]+$') { throw "bad repo name '$Repo'" }
+if ($Repo -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]*\z') { throw "bad repo name '$Repo'" }
 if (-not (Test-Path "$Root\repos\$Repo.git")) { throw "no bare repo $Root\repos\$Repo.git" }
 New-Item -ItemType Directory -Force $Logs, $Queue | Out-Null
 
@@ -104,9 +104,10 @@ try {
     # A GameTest world is configured only when created (server.properties is read by a new world only), so a
     # world kept from an older checkout silently keeps its old generator/structures setting. Every job starts
     # with a fresh default GameTest world. Only this exact path inside work\<Repo> is removed.
-    $gtWorld = "$work\run\gametest\world"
-    if ((Test-Path $gtWorld) -and $gtWorld.StartsWith("$Root\work\", [StringComparison]::OrdinalIgnoreCase)) {
-      Remove-Item $gtWorld -Recurse -Force; Log "removed retained GameTest world $gtWorld"
+    $gtWorld = [System.IO.Path]::GetFullPath("$work\run\gametest\world")
+    $workRoot = [System.IO.Path]::GetFullPath("$Root\work\$Repo").TrimEnd('\') + '\'
+    if ((Test-Path -LiteralPath $gtWorld) -and $gtWorld.StartsWith($workRoot, [StringComparison]::OrdinalIgnoreCase)) {
+      Remove-Item -LiteralPath $gtWorld -Recurse -Force; Log "removed retained GameTest world $gtWorld"
     }
 
     # ---- run gradle ----
