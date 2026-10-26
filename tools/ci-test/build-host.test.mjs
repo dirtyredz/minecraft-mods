@@ -61,6 +61,6 @@ $out -join ','
   const result = spawnSync('powershell', ['-NoProfile', '-Command', script], {encoding: 'utf8'});
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.trim().split(','), cases.map(([, ok]) => ok ? 'ok' : 'rejected'));
-  assert(source.includes('[System.IO.Path]::GetFullPath("$work\run\gametest\world")'));
+  assert(source.includes(String.raw`[System.IO.Path]::GetFullPath("$work\run\gametest\world")`));
   assert(source.includes('StartsWith($workRoot, [StringComparison]::OrdinalIgnoreCase)'));
 });
