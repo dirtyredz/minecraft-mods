@@ -101,6 +101,13 @@ try {
     G clean -fd --quiet   # keeps ignored build/ and run/ for speed
     Log "checked out $sha"
     Remove-Item "$work\build\test-results" -Recurse -Force -ErrorAction SilentlyContinue
+    # A GameTest world is configured only when created (server.properties is read by a new world only), so a
+    # world kept from an older checkout silently keeps its old generator/structures setting. Every job starts
+    # with a fresh default GameTest world. Only this exact path inside work\<Repo> is removed.
+    $gtWorld = "$work\run\gametest\world"
+    if ((Test-Path $gtWorld) -and $gtWorld.StartsWith("$Root\work\", [StringComparison]::OrdinalIgnoreCase)) {
+      Remove-Item $gtWorld -Recurse -Force; Log "removed retained GameTest world $gtWorld"
+    }
 
     # ---- run gradle ----
     $env:JAVA_HOME = $Jdk

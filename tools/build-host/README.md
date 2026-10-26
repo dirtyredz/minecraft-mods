@@ -22,7 +22,9 @@ are set per command inside `run-suite.ps1` (Java 8 javapath comes first on the m
 - `repos\<Mod>.git` - bare repos (Roundwood, HerbalWitch) receiving pushes over SSH. The client
   pushes `refs/ci/<ref>`.
 - `work\<Mod>` - the checkout a job builds in (ignored `build\`/`run\` are kept between runs for
-  speed; tracked files are reset with `checkout --force` + `clean -fd`).
+  speed; tracked files are reset with `checkout --force` + `clean -fd`). The default GameTest world
+  `run\gametest\world` is deleted at the start of every job, so it is always regenerated from the
+  checkout's `server.properties` (a retained world keeps its old generator and structures setting).
 - `logs\<id>.log | .state | .result` - id is `<Mod>-<ref>-<yyyyMMdd-HHmmss>-<3 hex>`. `.state` is
   queued/running/done; `.result` first line PASS or FAIL, then exit, duration_s (run time, queue
   excluded), junit test counts, the gametest summary line if found.
