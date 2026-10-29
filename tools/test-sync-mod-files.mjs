@@ -27,7 +27,8 @@ try {
   run('-Mod ' + quote(first) + ' -Check', 0);
   for (const rel of ['gradle/gametest-world.gradle', 'gradle/test-world.gradle',
     '.ci/scripts/release.mjs', '.ci/scripts/verify.mjs', '.ci/scripts/verify-gametest.mjs',
-    '.github/actions/setup-mod-build/action.yml']) {
+    '.github/actions/setup-mod-build/action.yml', 'gradle/build-profile.gradle', '.ci/build-profiles.json',
+    '.ci/scripts/build-profile.mjs']) {
     assert.deepEqual(fs.readFileSync(path.join(first, rel)), fs.readFileSync(path.join(root, 'tools/mod-template', rel)));
   }
   const pack = 'tools/test-world/datapack/data/minecraft/dimension/overworld.json';
@@ -42,7 +43,42 @@ try {
   assert.equal(fs.readFileSync(path.join(first, '.github/workflows/release.yml'), 'utf8'),
     fs.readFileSync(path.join(second, '.github/workflows/release.yml'), 'utf8'));
   run('-Mod ' + quote(scratch), 1);
-  console.log('PASS sync: paths with spaces, selection isolation, explicit source roots, shared CI/world files, drift rejection, multi-target repair, invalid mod rejection');
+
+  // A NeoForge 1.21.1 port: the profile selects the singular-path datapack and retires the plural Forge paths.
+  const neo = path.join(scratch, 'neo mod'), forgePack = 'tools/test-world/datapack/';
+  fs.mkdirSync(path.join(neo, '.ci'), {recursive: true});
+  fs.writeFileSync(path.join(neo, 'build.gradle'), '// fixture\n');
+  fs.writeFileSync(path.join(neo, '.ci/mod.json'), JSON.stringify({profile: 'neoforge-1.21.1'}));
+  const plural = ['data/minecraft/tags/functions/load.json', 'data/mod_test_world/functions/quiet.mcfunction'];
+  const singular = ['data/minecraft/tags/function/load.json', 'data/mod_test_world/function/quiet.mcfunction',
+    'pack.mcmeta', 'data/minecraft/dimension/overworld.json'];
+  for (const rel of plural) {
+    fs.mkdirSync(path.dirname(path.join(neo, forgePack, rel)), {recursive: true});
+    fs.copyFileSync(path.join(root, forgePack, rel), path.join(neo, forgePack, rel));
+  }
+  const forgeBefore = fs.readFileSync(path.join(first, forgePack, 'pack.mcmeta'));
+  const synced = run('-Mod ' + quote(neo), 0);
+  for (const rel of plural) {
+    assert(!fs.existsSync(path.join(neo, forgePack, rel)), 'Superseded Forge datapack file survived: ' + rel);
+    assert(synced.includes('REMOVE neo mod/' + forgePack + rel));
+  }
+  for (const rel of singular) {
+    assert.deepEqual(fs.readFileSync(path.join(neo, forgePack, rel)),
+      fs.readFileSync(path.join(root, 'tools/test-world/datapacks/1.21.1', rel)), rel);
+  }
+  assert.match(fs.readFileSync(path.join(neo, forgePack, 'pack.mcmeta'), 'utf8'), /"pack_format":48/);
+  assert.deepEqual(fs.readFileSync(path.join(neo, '.github/workflows/release.yml')),
+    fs.readFileSync(path.join(first, '.github/workflows/release.yml')), 'Common files are profile-independent');
+  run('-Mod ' + quote(neo) + ' -Check', 0);
+  assert.deepEqual(fs.readFileSync(path.join(first, forgePack, 'pack.mcmeta')), forgeBefore, 'Forge datapack changed');
+  for (const rel of plural) assert(fs.existsSync(path.join(first, forgePack, rel)), 'Forge plural path removed: ' + rel);
+  run('-Mod ' + quote(first) + ' -Check', 0);
+  fs.mkdirSync(path.dirname(path.join(neo, forgePack, plural[0])), {recursive: true});
+  fs.writeFileSync(path.join(neo, forgePack, plural[0]), '{}');
+  assert(run('-Mod ' + quote(neo) + ' -Check', 1).includes('STALE neo mod/' + forgePack + plural[0]));
+  fs.writeFileSync(path.join(neo, '.ci/mod.json'), JSON.stringify({profile: 'fabric-1.21.1'}));
+  run('-Mod ' + quote(neo), 1);
+  console.log('PASS sync: paths with spaces, selection isolation, explicit source roots, shared CI/world files, drift rejection, multi-target repair, invalid mod rejection, profile-selected datapacks, superseded-path removal, Forge datapack isolation, unknown profile rejection');
 } finally {
   assert.equal(path.dirname(path.resolve(scratch)), root);
   assert(path.basename(scratch).startsWith('.sync-fixture-'));

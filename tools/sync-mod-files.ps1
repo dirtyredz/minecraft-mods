@@ -7,33 +7,53 @@
 #   .\sync-mod-files.ps1           copy canonical files over each mod (prints SYNC <mod>/<path>)
 #   .\sync-mod-files.ps1 -Check    report drift only (prints DRIFT <mod>/<path>); exit 1 on drift
 # -Mod accepts an array of standalone mod paths, e.g. -Mod C:\work\Roundwood,C:\work\OtherMod.
+#
+# Common files are identical for every mod. The test-world datapack is selected by the mod's build
+# profile (.ci/mod.json "profile", default from tools\mod-template\.ci\build-profiles.json) and always
+# lands in tools/test-world/datapack/. Datapack files the profile marks superseded (for example the
+# plural 1.20.1 function paths after a NeoForge 1.21.1 conversion) are removed (REMOVE) or, with
+# -Check, reported as drift (STALE). Nothing else is ever deleted.
 param([switch]$Check, [string[]]$Mod)
 
 $ErrorActionPreference = 'Stop'
 
 $modsRoot     = Join-Path $PSScriptRoot '..\mods'
+$template     = Join-Path $PSScriptRoot 'mod-template'
+$profileTable = Get-Content -Raw -LiteralPath (Join-Path $template '.ci/build-profiles.json') | ConvertFrom-Json
+$packDestination = 'tools/test-world/datapack'
 
-$canonical = @(
-    @{ rel = 'gradlew'; src = Join-Path $PSScriptRoot 'mod-template/gradlew' }
-    @{ rel = 'gradlew.bat'; src = Join-Path $PSScriptRoot 'mod-template/gradlew.bat' }
-    @{ rel = 'gradle/wrapper/gradle-wrapper.jar'; src = Join-Path $PSScriptRoot 'mod-template/gradle/wrapper/gradle-wrapper.jar' }
-    @{ rel = 'gradle/wrapper/gradle-wrapper.properties'; src = Join-Path $PSScriptRoot 'mod-template/gradle/wrapper/gradle-wrapper.properties' }
-    @{ rel = '.gitattributes'; src = Join-Path $PSScriptRoot 'mod-template/.gitattributes' }
-    @{ rel = '.gitignore'; src = Join-Path $PSScriptRoot 'mod-template/.gitignore' }
-    @{ rel = '.github/workflows/ci.yml'; src = Join-Path $PSScriptRoot 'mod-template/.github/workflows/ci.yml' }
-    @{ rel = '.github/workflows/release.yml'; src = Join-Path $PSScriptRoot 'mod-template/.github/workflows/release.yml' }
-    @{ rel = 'gradle/verify-release-jar.gradle'; src = Join-Path $PSScriptRoot 'mod-template/gradle/verify-release-jar.gradle' }
-    @{ rel = 'tools/test-world/datapack/pack.mcmeta'; src = Join-Path $PSScriptRoot '../tools/test-world/datapack/pack.mcmeta' }
-    @{ rel = 'tools/test-world/datapack/data/minecraft/dimension/overworld.json'; src = Join-Path $PSScriptRoot '../tools/test-world/datapack/data/minecraft/dimension/overworld.json' }
-    @{ rel = 'tools/test-world/datapack/data/minecraft/tags/functions/load.json'; src = Join-Path $PSScriptRoot '../tools/test-world/datapack/data/minecraft/tags/functions/load.json' }
-    @{ rel = 'tools/test-world/datapack/data/mod_test_world/functions/quiet.mcfunction'; src = Join-Path $PSScriptRoot '../tools/test-world/datapack/data/mod_test_world/functions/quiet.mcfunction' }
-    @{ rel = 'gradle/test-world.gradle'; src = Join-Path $PSScriptRoot 'mod-template/gradle/test-world.gradle' }
-    @{ rel = 'gradle/gametest-world.gradle'; src = Join-Path $PSScriptRoot 'mod-template/gradle/gametest-world.gradle' }
-    @{ rel = '.ci/scripts/release.mjs'; src = Join-Path $PSScriptRoot 'mod-template/.ci/scripts/release.mjs' }
-    @{ rel = '.ci/scripts/verify.mjs'; src = Join-Path $PSScriptRoot 'mod-template/.ci/scripts/verify.mjs' }
-    @{ rel = '.ci/scripts/verify-gametest.mjs'; src = Join-Path $PSScriptRoot 'mod-template/.ci/scripts/verify-gametest.mjs' }
-    @{ rel = '.github/actions/setup-mod-build/action.yml'; src = Join-Path $PSScriptRoot 'mod-template/.github/actions/setup-mod-build/action.yml' }
-)
+$common = @(
+    'gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar', 'gradle/wrapper/gradle-wrapper.properties',
+    '.gitattributes', '.gitignore', '.github/workflows/ci.yml', '.github/workflows/release.yml',
+    'gradle/verify-release-jar.gradle', 'gradle/test-world.gradle', 'gradle/gametest-world.gradle',
+    'gradle/build-profile.gradle', '.ci/build-profiles.json', '.ci/scripts/build-profile.mjs',
+    '.ci/scripts/release.mjs', '.ci/scripts/verify.mjs', '.ci/scripts/verify-gametest.mjs',
+    '.github/actions/setup-mod-build/action.yml'
+) | ForEach-Object { @{ rel = $_; src = Join-Path $template $_ } }
+
+# The profile a mod declares; unknown names fail rather than silently falling back.
+function Get-ModProfile([string]$modDir) {
+    $name = $profileTable.default
+    $config = Join-Path $modDir '.ci/mod.json'
+    if (Test-Path -LiteralPath $config) {
+        $declared = (Get-Content -Raw -LiteralPath $config | ConvertFrom-Json).profile
+        if ($declared) { $name = $declared }
+    }
+    $selected = $profileTable.profiles.PSObject.Properties[$name]
+    if (-not $selected) { throw "Unknown build profile '$name' in $modDir" }
+    $selected.Value
+}
+
+# Canonical datapack entries for a profile, enumerated from its source directory.
+function Get-DatapackEntries($profile) {
+    $source = Join-Path $PSScriptRoot "..\$($profile.testDatapack)"
+    if (-not (Test-Path -LiteralPath (Join-Path $source 'pack.mcmeta'))) { throw "Datapack missing: $source" }
+    $root = (Resolve-Path -LiteralPath $source).Path.TrimEnd('\', '/')
+    Get-ChildItem -LiteralPath $root -Recurse -File | Sort-Object FullName | ForEach-Object {
+        $relative = $_.FullName.Substring($root.Length + 1).Replace('\', '/')
+        @{ rel = "$packDestination/$relative"; src = $_.FullName }
+    }
+}
 
 $mods = @()
 if ($Mod) {
@@ -51,6 +71,8 @@ if ($Mod) {
 
 $drift = 0
 foreach ($targetMod in $mods) {
+    $profile = Get-ModProfile $targetMod.FullName
+    $canonical = @($common) + @(Get-DatapackEntries $profile)
     foreach ($entry in $canonical) {
         $rel = $entry.rel
         $src = $entry.src
@@ -71,6 +93,18 @@ foreach ($targetMod in $mods) {
             if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
             Copy-Item -Path $src -Destination $dst -Force
             Write-Host "SYNC $($targetMod.Name)/$rel"
+        }
+    }
+    foreach ($superseded in @($profile.supersededDatapackFiles)) {
+        $rel = "$packDestination/$superseded"
+        $dst = Join-Path $targetMod.FullName $rel
+        if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { continue }
+        if ($Check) {
+            Write-Host "STALE $($targetMod.Name)/$rel"
+            $drift++
+        } else {
+            Remove-Item -LiteralPath $dst -Force
+            Write-Host "REMOVE $($targetMod.Name)/$rel"
         }
     }
 }

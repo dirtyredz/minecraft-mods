@@ -144,3 +144,79 @@ test('publish retries visibility and resumes only an identical private draft at 
     }
   } finally { fs.rmSync(root, {recursive:true, force:true}); }
 });
+
+const neo = { modId: 'dank_recipe_transfer', name: 'Dank Recipe Transfer', version: '1.0.0', tag: 'neoforge-1.21.1-v1.0.0',
+  side: 'both', jarFilename: 'dank_recipe_transfer-1.21.1-neoforge-1.0.0.jar', prerelease: false,
+  profile: 'neoforge-1.21.1', loader: 'neoforge', minecraft: '1.21.1', identity: 'qualified', releaseBranch: 'neoforge-1.21.1' };
+const forgeProfiled = { ...manifest, profile: 'forge-1.20.1', loader: 'forge', minecraft: '1.20.1', identity: 'legacy', releaseBranch: 'main' };
+test('profiled manifests must match their build profile identity', () => {
+  validateManifest(neo);
+  validateManifest(forgeProfiled);
+  for (const change of [{tag: 'v1.0.0'}, {jarFilename: 'dank_recipe_transfer-1.21.1-1.0.0.jar'}, {loader: 'forge'},
+    {minecraft: '1.20.1'}, {identity: 'legacy'}, {profile: 'fabric-1.21.1'}, {releaseBranch: ''}]) {
+    assert.throws(() => validateManifest({...neo, ...change}), JSON.stringify(change));
+  }
+  assert.throws(() => validateManifest({...forgeProfiled, tag: 'forge-1.20.1-v0.13.3'}));
+  assert.throws(() => validateManifest({...manifest, loader: 'forge'}), /Partial release profile/);
+});
+test('identical versions on different loader lines keep separate tags, assets and ordering', () => {
+  const sameForge = {...manifest, version: '1.0.0', tag: 'v1.0.0', jarFilename: 'roundwood-1.20.1-1.0.0.jar', prerelease: false};
+  const release = tag_name => ({tag_name, draft: false, prerelease: false});
+  // A published NeoForge 1.0.0 neither blocks nor collides with the Forge 1.0.0 release, and vice versa.
+  assert.deepEqual(releasePolicy(sameForge, [release('neoforge-1.21.1-v1.0.0'), release('v0.9.0')], []),
+    {latest: true, draft: undefined, tagExists: false});
+  assert.equal(releasePolicy(sameForge, [release('neoforge-1.21.1-v9.0.0')], []).latest, true);
+  assert.equal(releasePolicy(sameForge, [release('v2.0.0')], []).latest, false);
+  // NeoForge never moves the repository-wide latest while Forge is the maintenance default.
+  assert.equal(releasePolicy(neo, [release('v1.0.0')], []).latest, false);
+  assert.equal(releasePolicy(neo, [], []).latest, false);
+  // Ordering inside the NeoForge line still rejects unorderable tags of that line only.
+  assert.throws(() => releasePolicy(neo, [release('neoforge-1.21.1-vnext')], []), /Cannot order/);
+  assert.equal(releasePolicy(neo, [release('unknown')], []).latest, false);
+  // Historical Forge tags stay ordered; foreign unorderable tags still fail the legacy line.
+  assert.throws(() => releasePolicy(sameForge, [release('unknown')], []), /Cannot order/);
+  assert.throws(() => releasePolicy(sameForge, [release('1.2.3')], []), /Cannot order/);
+});
+test('loader-qualified assets point at the qualified tag', () => {
+  const root = fs.mkdtempSync(path.resolve('.ci-fixture-'));
+  try {
+    fs.mkdirSync(path.join(root, 'docs/releases'), {recursive:true});
+    fs.writeFileSync(path.join(root, 'docs/releases/1.0.0.md'), 'Release notes');
+    const dir = path.join(root, 'assets'); fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, neo.jarFilename), 'jar bytes');
+    prepareAssets(neo, dir, root, 'https://github.com', 'owner/repo');
+    const toml = fs.readFileSync(path.join(dir, 'dank_recipe_transfer.pw.toml'), 'utf8');
+    assert.match(toml, /url = "https:\/\/github.com\/owner\/repo\/releases\/download\/neoforge-1.21.1-v1.0.0\/dank_recipe_transfer-1.21.1-neoforge-1.0.0.jar"/);
+    assert.match(toml, /filename = "dank_recipe_transfer-1.21.1-neoforge-1.0.0.jar"/);
+    const calls = [];
+    const gh = (...args) => {
+      calls.push(args);
+      if (args.includes('--slurp')) return JSON.stringify(calls.filter(a => a.includes('--slurp')).length === 1 ? [[]]
+        : [[{tag_name: neo.tag, draft: true, id: 7, assets: fs.readdirSync(dir).map(name => ({name}))}]]);
+      if (args.some(v => v.includes('matching-refs'))) return '[]';
+      if (args[0] === 'release' && args[1] === 'download') {
+        const dest = args[args.indexOf('--dir') + 1];
+        for (const name of fs.readdirSync(dir)) fs.copyFileSync(path.join(dir, name), path.join(dest, name));
+      }
+      return '';
+    };
+    publishRelease(neo, dir, root, 'owner/repo', 'c'.repeat(40), gh, () => {});
+    assert(calls.some(a => a.includes('ref=refs/tags/neoforge-1.21.1-v1.0.0')));
+    assert(calls.some(a => a.includes('make_latest=false') && a.includes('PATCH')));
+  } finally { fs.rmSync(root, {recursive:true, force:true}); }
+});
+test('release CLI refuses a branch that is not the profile release branch', () => {
+  const script = fileURLToPath(new URL('../mod-template/.ci/scripts/release.mjs', import.meta.url));
+  const root = fs.mkdtempSync(path.resolve('.ci-fixture-'));
+  try {
+    const file = path.join(root, 'release.json');
+    fs.writeFileSync(file, JSON.stringify(neo));
+    const run = ref => spawnSync(process.execPath, [script, 'prepare', file, path.join(root, 'missing')],
+      {encoding: 'utf8', env: {...process.env, GITHUB_REF_NAME: ref}});
+    const wrong = run('main');
+    assert.equal(wrong.status, 1);
+    assert.match(wrong.stderr, /only from neoforge-1.21.1/);
+    // The right branch passes the branch check and fails later, on the missing asset directory.
+    assert.doesNotMatch(run('neoforge-1.21.1').stderr, /only from/);
+  } finally { fs.rmSync(root, {recursive:true, force:true}); }
+});

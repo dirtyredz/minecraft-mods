@@ -10,7 +10,8 @@ function wiringFixture() {
     {uses: './.github/actions/setup-mod-build'}, {run: 'node .ci/scripts/verify.mjs'}
   ]});
   const ci = {jobs: {build: job()}};
-  const release = {jobs: {verify: job(), gametest: job(), build: job(), publish: {
+  const releaseJob = () => { const j = job(); j.steps[1].with = {release: 'true'}; return j; };
+  const release = {jobs: {verify: releaseJob(), gametest: releaseJob(), build: releaseJob(), publish: {
     needs: ['verify', 'gametest', 'build'], steps: [
       {uses: `actions/checkout@${sha}`},
       {uses: `actions/download-artifact@${sha}`, with: {
@@ -39,6 +40,14 @@ test('workflow wiring rejects missing setup and incorrect artifact handoff', () 
   const [otherCi, otherRelease] = wiringFixture();
   otherRelease.jobs.publish.steps[1].with['artifact-ids'] = 'latest';
   assert.throws(() => verifyWiring(otherCi, otherRelease));
+});
+
+test('release jobs must enable the profile release-branch check', () => {
+  for (const name of ['verify', 'gametest', 'build']) {
+    const [ci, release] = wiringFixture();
+    delete release.jobs[name].steps[1].with;
+    assert.throws(() => verifyWiring(ci, release), /release branch/);
+  }
 });
 
 test('online guard rejects the nonexistent full-SHA pin that offline syntax accepts', () => {

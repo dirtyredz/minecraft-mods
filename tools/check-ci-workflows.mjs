@@ -59,6 +59,11 @@ export function verifyWiring(ci, release) {
     assert.equal(checkout.with['persist-credentials'], false);
     assert(job.steps.indexOf(checkout) < job.steps.indexOf(setup), 'Checkout must precede local setup');
   }
+  // Release jobs must refuse a branch other than the build profile's release branch.
+  for (const job of [release.jobs.verify, release.jobs.gametest, release.jobs.build]) {
+    const setup = job.steps.find(step => step.uses === './.github/actions/setup-mod-build');
+    assert.equal(setup.with?.release, 'true', 'Release jobs must check the profile release branch');
+  }
   for (const job of [ci.jobs.build, release.jobs.verify]) {
     assert(job.steps.some(step => step.run === 'node .ci/scripts/verify.mjs'));
   }
