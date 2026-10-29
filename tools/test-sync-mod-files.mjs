@@ -19,13 +19,15 @@ function run(args, status) {
 try {
   const first = path.join(scratch, 'mod a'), second = path.join(scratch, 'mod b');
   for (const dir of [first, second]) {
-    fs.mkdirSync(dir);
+    fs.mkdirSync(path.join(dir, '.ci'), {recursive: true});
     fs.writeFileSync(path.join(dir, 'build.gradle'), '// fixture\n');
+    fs.writeFileSync(path.join(dir, '.ci/mod.json'), JSON.stringify({modId: 'fixture'}));
+    fs.writeFileSync(path.join(dir, 'gradle.properties'), 'minecraft_version=1.20.1\nforge_version=47.4.10\nmod_version=1.0.0\n');
   }
   run('-Mod ' + quote(first), 0);
   assert(!fs.existsSync(path.join(second, 'gradlew')), 'Unselected mod was changed');
   run('-Mod ' + quote(first) + ' -Check', 0);
-  for (const rel of ['gradle/gametest-world.gradle', 'gradle/test-world.gradle',
+  for (const rel of ['gradle/gametest-world.gradle', 'gradle/test-world.gradle', 'gradle/release-manifest.gradle',
     '.ci/scripts/release.mjs', '.ci/scripts/verify.mjs', '.ci/scripts/verify-gametest.mjs',
     '.github/actions/setup-mod-build/action.yml', 'gradle/build-profile.gradle', '.ci/build-profiles.json',
     '.ci/scripts/build-profile.mjs']) {
@@ -48,7 +50,8 @@ try {
   const neo = path.join(scratch, 'neo mod'), forgePack = 'tools/test-world/datapack/';
   fs.mkdirSync(path.join(neo, '.ci'), {recursive: true});
   fs.writeFileSync(path.join(neo, 'build.gradle'), '// fixture\n');
-  fs.writeFileSync(path.join(neo, '.ci/mod.json'), JSON.stringify({profile: 'neoforge-1.21.1'}));
+  fs.writeFileSync(path.join(neo, '.ci/mod.json'), JSON.stringify({modId: 'fixture', profile: 'neoforge-1.21.1', releaseBranch: 'neoforge-1.21.1'}));
+  fs.writeFileSync(path.join(neo, 'gradle.properties'), 'minecraft_version=1.21.1\nneo_version=21.1.265\nmod_version=1.0.0\n');
   const plural = ['data/minecraft/tags/functions/load.json', 'data/mod_test_world/functions/quiet.mcfunction'];
   const singular = ['data/minecraft/tags/function/load.json', 'data/mod_test_world/function/quiet.mcfunction',
     'pack.mcmeta', 'data/minecraft/dimension/overworld.json'];

@@ -17,7 +17,7 @@ Two layers of git:
 
 ```text
 tools/
-  mod-template/{.github/{workflows,actions/setup-mod-build},.ci/scripts,gradle}
+  mod-template/{.github/{workflows,actions/setup-mod-build},.ci/,gradle}
   build-host/
   test-world/{datapack,datapacks/1.21.1,test}
   ci-test/
@@ -38,8 +38,9 @@ Each `mods/<Name>/` is its own repo and declares its own Layout.
 ## Components (root repo)
 
 `tools/mod-template/.github/workflows/` owns the shared push/release jobs;
-`tools/mod-template/gradle/verify-release-jar.gradle` owns reproducible archive settings, archive validation and its synthetic
-contamination tests. Optional `.ci/mod.json` `jar` checks declare `requiredEntries` (entry names),
+`tools/mod-template/gradle/release-manifest.gradle` owns manifest assembly and provenance;
+`tools/mod-template/gradle/verify-release-jar.gradle` owns reproducible archive settings, archive
+validation and its synthetic contamination tests. Optional `.ci/mod.json` `jar` checks declare `requiredEntries` (entry names),
 `manifestContains` (literal manifest substrings), and `entryContains` (`{entry, contains}` pairs).
 `forbiddenEntries` uses case-sensitive Ant path patterns; `manifestExcludes` rejects case-insensitive
 manifest substrings. `entryEquals` maps entry names to exact text (CRLF normalized and edge whitespace
@@ -52,11 +53,12 @@ into each standalone repo's `tools/test-world/datapack/`; no parent workspace is
 **Build profiles.** `tools/mod-template/.ci/build-profiles.json` defines `forge-1.20.1` (the default
 when `.ci/mod.json` has no `profile`) and `neoforge-1.21.1`: Java version, Gradle plugin, loader
 metadata path (and other loaders' metadata to refuse), final archive task (`reobfJar` only on Forge),
-GameTest world packs, test datapack, superseded datapack files and release identity. One JSON feeds
-`.ci/scripts/build-profile.mjs` (CI outputs, branch checks, identities; imported by `release.mjs` and
-`verify.mjs`) and `gradle/build-profile.gradle` (`buildProfile`/`releaseIdentity`, applied by the jar
-guard and GameTest world helper). Both reject a profile whose Minecraft version, loader plugin or Java
-toolchain disagrees with the build. A non-default profile must declare its own `releaseBranch`; the
+GameTest world packs, test datapack, superseded datapack files and release identity.
+`.ci/scripts/build-profile.mjs` is the sole resolver for that JSON: CI imports it directly, while
+`gradle/build-profile.gradle` and `sync-mod-files.ps1` consume its `resolve` command's JSON. The
+resolver rejects a profile whose Minecraft version or loader property disagrees with the build;
+Gradle additionally checks the selected loader plugin and Java toolchain. A non-default profile must
+declare its own `releaseBranch`; the
 setup action's `release: 'true'` input and `release.mjs` refuse any other branch. Legacy Forge keeps
 `v<version>` and `<id>-<mc>-<version>.jar`; NeoForge uses `neoforge-1.21.1-v<version>` and
 `<id>-1.21.1-neoforge-<version>.jar`, ordered only within its own line and never GitHub's latest.
@@ -89,9 +91,10 @@ profile-specific generation, NBT/region validation and installation. Usage and v
 | **Workspace docs** | Decisions and traps that span mods | `docs/DECISIONS.md`, `docs/GOTCHAS.md` | add an ADR or gotcha |
 | **Shared mod files** | Canonical Gradle wrapper and git config copied into every mod | `tools/mod-template/` | edit here, then run the sync |
 | **Sync tooling** | Distribute canonical files byte-identical; select the profile's datapack; retire superseded datapack paths; detect drift | `tools/sync-mod-files.ps1` | add a path to the common list, or a profile field |
+| **Build profiles** | Resolve loader/Minecraft/Java selection, release branch and tag/jar identity once for every consumer | `tools/mod-template/.ci/build-profiles.json`, `.ci/scripts/build-profile.mjs`; thin Gradle and PowerShell readers | add profile data to JSON and resolver policy/tests to JavaScript |
 | **build-host test client** | Run long Gradle suites on the remote machine build-host, queued, one at a time | `tools/build-host-test.ps1`, runner + README mirror in `tools/build-host/` | add a mod: create its bare repo on build-host, extend the `-Mod` ValidateSet |
 | **Mod CI templates** | Hosted gates, build profiles, resolved release manifest and tested publication policy | `tools/mod-template/{.github,.ci,.ci/scripts,gradle}`, `tools/ci-test/`, `tools/check-ci-workflows.mjs` | edit canonical files and tests, sync the pilot |
-| **Test-world tooling** | Canonical flat datapack and offline save generation/validation | `tools/test-world/`, `tools/mod-template/gradle/{test-world,gametest-world}.gradle` | share staging and jar exclusions through the world definition |
+| **Test-world tooling** | Canonical Forge 1.20.1 and NeoForge 1.21.1 flat datapacks plus offline save generation/validation | `tools/test-world/datapack/`, `tools/test-world/datapacks/1.21.1/`, `tools/mod-template/gradle/{test-world,gametest-world}.gradle` | share staging and jar exclusions through the world definition |
 | **Repo meta** | How to work here and the multi-repo boundary | `CLAUDE.md`, `.gitignore`, `.gitattributes` | edit when conventions change |
 
 _Living doc - refresh with /project-docs when it drifts._

@@ -4,11 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { prepareAssets, releasePolicy, publishRelease, validateManifest } from '../mod-template/.ci/scripts/release.mjs';
+import { prepareAssets, releaseLine, releasePolicy, publishRelease, validateManifest } from '../mod-template/.ci/scripts/release.mjs';
 import { verifyGameTest } from '../mod-template/.ci/scripts/verify-gametest.mjs';
 
 const manifest = { modId: 'roundwood', name: 'Roundwood', version: '0.13.3', tag: 'v0.13.3',
   side: 'both', jarFilename: 'roundwood-1.20.1-0.13.3.jar', prerelease: true };
+test('release lines separate historical Forge tags from loader-qualified tags', () => {
+  assert.deepEqual(releaseLine('v1.2.3'), {line: 'legacy', version: '1.2.3'});
+  assert.deepEqual(releaseLine('neoforge-1.21.1-v1.2.3'), {line: 'neoforge-1.21.1', version: '1.2.3'});
+  assert.deepEqual(releaseLine('forge-1.20.1-v0.1.0-rc.1'), {line: 'forge-1.20.1', version: '0.1.0-rc.1'});
+});
 test('GameTest completion must be positive with no required failures', () => {
   for (const log of ['', 'BUILD SUCCESSFUL', 'All 0 required tests passed',
     'All 12 required tests passed\nAll 0 required tests passed', '0 required tests failed',
@@ -40,13 +45,14 @@ test('refuse unverified drafts/tags; numeric stable ordering never moves backwar
   assert.throws(() => releasePolicy(manifest, [{tag_name: manifest.tag, draft:true}], []), /without matching tag/);
   assert.throws(() => releasePolicy(manifest, [], [{ref: 'refs/tags/' + manifest.tag}]), /built commit/);
   assert.equal(releasePolicy(manifest, [], []).latest, false);
-  const stable = {...manifest, version:'1.10.0', tag:'v1.10.0', prerelease:false};
+  const stable = {...manifest, version:'1.10.0', tag:'v1.10.0', jarFilename:'roundwood-1.20.1-1.10.0.jar', prerelease:false};
   const release = tag_name => ({tag_name, draft:false, prerelease:false});
   assert.equal(releasePolicy(stable, [release('v1.9.0')], []).latest, true);
   assert.equal(releasePolicy(stable, [release('v2.0.0')], []).latest, false);
   assert.throws(() => releasePolicy(stable, [release('unknown')], []), /Cannot order/);
   assert.equal(releasePolicy(stable, [{...release('unknown'), draft:true}], [{ref:'refs/tags/v1.10.0-extra'}]).latest, true);
-  assert.equal(releasePolicy({...manifest, version:'2.0.0-rc.1', tag:'v2.0.0-rc.1'}, [], []).latest, false);
+  assert.equal(releasePolicy({...manifest, version:'2.0.0-rc.1', tag:'v2.0.0-rc.1',
+    jarFilename:'roundwood-1.20.1-2.0.0-rc.1.jar'}, [], []).latest, false);
 });
 test('assets and publication readback fail closed before publish', () => {
   const root = fs.mkdtempSync(path.resolve('.ci-fixture-'));
@@ -153,7 +159,7 @@ test('profiled manifests must match their build profile identity', () => {
   validateManifest(neo);
   validateManifest(forgeProfiled);
   for (const change of [{tag: 'v1.0.0'}, {jarFilename: 'dank_recipe_transfer-1.21.1-1.0.0.jar'}, {loader: 'forge'},
-    {minecraft: '1.20.1'}, {identity: 'legacy'}, {profile: 'fabric-1.21.1'}, {releaseBranch: ''}]) {
+    {minecraft: '1.20.1'}, {identity: 'legacy'}, {profile: 'fabric-1.21.1'}, {releaseBranch: ''}, {releaseBranch: undefined}]) {
     assert.throws(() => validateManifest({...neo, ...change}), JSON.stringify(change));
   }
   assert.throws(() => validateManifest({...forgeProfiled, tag: 'forge-1.20.1-v0.13.3'}));

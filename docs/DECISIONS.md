@@ -18,6 +18,10 @@ files). RedzCore stays out of the first port: build/CI helpers are root tooling,
 moves only once two ports use it. Rejected: a second template per loader (drift), and qualifying the
 Forge line's names now (would break immutable existing tags and the pack's URLs).
 
+`build-profile.mjs` is the single resolver and exposes a JSON `resolve` command. Gradle executes Node
+(already a hosted-CI prerequisite), and PowerShell sync invokes the same command; neither duplicates
+defaults, branch syntax, table validation, Minecraft checks or release-identity formulas.
+
 Not yet done: build-host Java 21 selection, loader-isolated work directories and the shared pack-test lease
 (`tools/build-host/`), and NeoForge offline world provisioning (`tools/test-world/*.ps1`); both are
 separate work items.

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkGradleProperties, checkReleaseBranch, ciOutputs, loadProfiles, releaseIdentity, releaseLine, resolveProfile }
+import { checkGradleProperties, checkReleaseBranch, ciOutputs, loadProfiles, releaseIdentity, resolveProfile }
   from '../mod-template/.ci/scripts/build-profile.mjs';
 
 const table = loadProfiles();
@@ -70,12 +70,6 @@ test('profile table rejects mismatched names, loaders and final archive tasks', 
   } finally { fs.rmSync(root, {recursive: true, force: true}); }
 });
 
-test('release lines separate legacy Forge tags from loader-qualified tags', () => {
-  assert.deepEqual(releaseLine('v1.2.3'), {line: 'legacy', version: '1.2.3'});
-  assert.deepEqual(releaseLine('neoforge-1.21.1-v1.2.3'), {line: 'neoforge-1.21.1', version: '1.2.3'});
-  assert.deepEqual(releaseLine('forge-1.20.1-v0.1.0-rc.1'), {line: 'forge-1.20.1', version: '0.1.0-rc.1'});
-});
-
 test('each profile datapack exists with the loader-appropriate function directories', () => {
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   for (const profile of Object.values(table.profiles)) {
@@ -94,8 +88,8 @@ test('the profile CLI validates the mod and writes GitHub outputs', () => {
   const root = fs.mkdtempSync(path.resolve('.ci-fixture-'));
   try {
     fs.mkdirSync(path.join(root, '.ci'));
-    fs.writeFileSync(path.join(root, '.ci/mod.json'), JSON.stringify({profile: 'neoforge-1.21.1', releaseBranch: 'neoforge-1.21.1'}));
-    fs.writeFileSync(path.join(root, 'gradle.properties'), neoProperties);
+    fs.writeFileSync(path.join(root, '.ci/mod.json'), JSON.stringify({modId: 'fixture', profile: 'neoforge-1.21.1', releaseBranch: 'neoforge-1.21.1'}));
+    fs.writeFileSync(path.join(root, 'gradle.properties'), neoProperties + 'mod_version=1.2.3\n');
     const output = path.join(root, 'github-output');
     const run = (args, ref) => spawnSync(process.execPath, [script, ...args],
       {cwd: root, encoding: 'utf8', env: {...process.env, GITHUB_REF_NAME: ref, GITHUB_OUTPUT: output}});
@@ -104,6 +98,12 @@ test('the profile CLI validates the mod and writes GitHub outputs', () => {
     assert.match(fs.readFileSync(output, 'utf8'), /^cache-write=false$/m);
     assert.equal(run(['check-release-branch'], 'neoforge-1.21.1').status, 0);
     assert.equal(run(['check-release-branch'], 'main').status, 1);
+    const resolved = run(['resolve', root], 'feature');
+    assert.equal(resolved.status, 0, resolved.stderr);
+    assert.deepEqual(JSON.parse(resolved.stdout), {
+      profile: resolveProfile({profile: 'neoforge-1.21.1', releaseBranch: 'neoforge-1.21.1'}, table),
+      identity: {tag: 'neoforge-1.21.1-v1.2.3', jarFilename: 'fixture-1.21.1-neoforge-1.2.3.jar'}
+    });
     fs.writeFileSync(path.join(root, 'gradle.properties'), forgeProperties);
     assert.equal(run(['outputs'], 'neoforge-1.21.1').status, 1);
   } finally { fs.rmSync(root, {recursive: true, force: true}); }

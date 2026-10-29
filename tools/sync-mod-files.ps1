@@ -19,29 +19,23 @@ $ErrorActionPreference = 'Stop'
 
 $modsRoot     = Join-Path $PSScriptRoot '..\mods'
 $template     = Join-Path $PSScriptRoot 'mod-template'
-$profileTable = Get-Content -Raw -LiteralPath (Join-Path $template '.ci/build-profiles.json') | ConvertFrom-Json
 $packDestination = 'tools/test-world/datapack'
 
 $common = @(
     'gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar', 'gradle/wrapper/gradle-wrapper.properties',
     '.gitattributes', '.gitignore', '.github/workflows/ci.yml', '.github/workflows/release.yml',
-    'gradle/verify-release-jar.gradle', 'gradle/test-world.gradle', 'gradle/gametest-world.gradle',
+    'gradle/verify-release-jar.gradle', 'gradle/release-manifest.gradle', 'gradle/test-world.gradle', 'gradle/gametest-world.gradle',
     'gradle/build-profile.gradle', '.ci/build-profiles.json', '.ci/scripts/build-profile.mjs',
     '.ci/scripts/release.mjs', '.ci/scripts/verify.mjs', '.ci/scripts/verify-gametest.mjs',
     '.github/actions/setup-mod-build/action.yml'
 ) | ForEach-Object { @{ rel = $_; src = Join-Path $template $_ } }
 
-# The profile a mod declares; unknown names fail rather than silently falling back.
+# The JavaScript resolver owns profile defaults, validation and selection. PowerShell only consumes it.
 function Get-ModProfile([string]$modDir) {
-    $name = $profileTable.default
-    $config = Join-Path $modDir '.ci/mod.json'
-    if (Test-Path -LiteralPath $config) {
-        $declared = (Get-Content -Raw -LiteralPath $config | ConvertFrom-Json).profile
-        if ($declared) { $name = $declared }
-    }
-    $selected = $profileTable.profiles.PSObject.Properties[$name]
-    if (-not $selected) { throw "Unknown build profile '$name' in $modDir" }
-    $selected.Value
+    $resolver = Join-Path $template '.ci/scripts/build-profile.mjs'
+    $json = & node $resolver resolve $modDir
+    if ($LASTEXITCODE -ne 0) { throw "Build profile resolution failed for $modDir" }
+    ($json | Out-String | ConvertFrom-Json).profile
 }
 
 # Canonical datapack entries for a profile, enumerated from its source directory.
