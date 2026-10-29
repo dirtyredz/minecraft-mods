@@ -35,8 +35,19 @@
 - **Never run `runClient` from an agent.** It opens a visible Minecraft window. GameTests
   (`./gradlew runGameTestServer`) are the headless check; the owner verifies client behaviour.
 - **The first build is slow.** It downloads Minecraft, Forge and a Java 17 toolchain; expect minutes.
-- **Release jars are reobfuscated** (`reobfJar`, wired via `jar.finalizedBy`). The `-dev` or
-  unobfuscated outputs must never be shipped.
+  A first ModDevGradle build (`createMinecraftArtifacts`) decompiles and recompiles 1.21.1: about 17 minutes.
+- **Release jars are reobfuscated on Forge only** (`reobfJar`, wired via `jar.finalizedBy`). The `-dev` or
+  unobfuscated Forge outputs must never be shipped. NeoForge 1.21.1 (ModDevGradle) runs on official names:
+  its `jar` output is final and the build profile makes `verifyReleaseJar` depend on it instead.
+- **1.21 data paths are singular.** `structure/`, `tags/item/`, `function/`, `tags/function/`; the 1.20.1
+  plural directories are ignored silently. Profile-aware sync installs the 1.21.1 test datapack and
+  removes only the profile's listed superseded files; never hand-copy the Forge datapack into a port.
+- **NeoForge throws on unnegotiated payloads.** Sending a payload to a peer that did not negotiate it
+  raises `UnsupportedOperationException`; optional payloads must check `hasChannel` before sending.
+- **1.21 items have components, recipes have holders.** Item identity is `isSameItemSameComponents`,
+  not an NBT tag; a recipe id comes from its `RecipeHolder`, not the recipe. Ports must carry both.
+- **NeoForge GameTest worlds enable `mod_data`, not per-mod packs.** Ordinary mods' data is served by
+  one combined pack; `mod:<id>` names are Forge-only.
 - **Mixins into other mods' classes use `remap = false`**, so no refmap is generated for them. That
   is expected, not a build problem.
 - **`fg.deobf` resolves the dependency's POM transitively**, even with `transitive = false`. A

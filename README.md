@@ -8,7 +8,7 @@ tooling and the mod index; each mod is its own standalone repo under `mods/`.
 
 | Mod | Mod id | Loader | Purpose | Status |
 |---|---|---|---|---|
-| `DankRecipeTransfer` | `dank_recipe_transfer` | Forge 1.20.1 (47.4.10) | JEI/EMI "+" recipe transfer into vanilla crafting grids that also pulls from carried Dank Storage | 0.1.0, released (GitHub `v0.1.0`, pinned by the Evil Eye pack) |
+| `DankRecipeTransfer` | `dank_recipe_transfer` | Forge 1.20.1 (47.4.10) on `main`; NeoForge 1.21.1 (21.1.265) on `neoforge-1.21.1` | JEI/EMI "+" recipe transfer into vanilla crafting grids that also pulls from carried Dank Storage | Forge 0.1.0, released (GitHub `v0.1.0`, pinned by the Evil Eye pack); NeoForge 0.2.0, port candidate (unreleased) |
 | `Roundwood` | `roundwood` | Forge 1.20.1 (47.4.10) | One round 2x2 hobbit door (full-height boards, animated swing, block camouflage for the corners), one round pane window and one round 2x2 trim, restyled in the world with any planks, any of the 16 dyes, or (trims) radial brick; 0.4.0 worlds and items migrate | 0.5.0, local candidate (unreleased) |
 | `HerbalWitch` | `herbalwitch` | Forge 1.20.1 (47.4.10) | Woodland herbal witchcraft with a coordinated cottage furniture catalogue; Milestone 1 is a five-piece furniture art spike in 18 finishes | 0.1.0-dev.1, private development (unreleased; no GitHub repo) |
 | `RedzCore` | `redzcore` | Forge 1.20.1 | Shared base mod, deliberately near-empty; only code used by two or more mods lands here | 0.1.0, unreleased |

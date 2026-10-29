@@ -2,6 +2,26 @@
 
 Newest first.
 
+## 2026-10-29 - Loader/Minecraft build profiles for the NeoForge 1.21.1 programme
+
+Each port lives on a long-lived `neoforge-1.21.1` branch of its standalone repo; `main` stays Forge
+1.20.1 until an owner-authorized cutover (which first preserves the Forge tip as `forge-1.20.1`). The
+shared template stays one byte-identical set: a profile table selects Java (17 vs 21), metadata
+(`mods.toml` vs `neoforge.mods.toml`), the final archive (`reobfJar` vs ModDevGradle 2.0.148's `jar`),
+GameTest world packs (`mod:forge,mod:<id>` vs NeoForge's combined `mod_data`), the test datapack and the
+release identity. An absent profile is exactly the old Forge behaviour, so un-migrated mods build and
+release identically until they are next synced. New lines use `<loader>-<minecraft>-v<version>` tags and
+`<id>-<minecraft>-<loader>-<version>.jar`; historical `v<version>` tags are the Forge line. Ordering
+and "latest" are scoped per line and NeoForge never moves the repository-wide latest. Writable Gradle
+caches are limited to `main` and the profile's release branch (cache keys already differ by build
+files). RedzCore stays out of the first port: build/CI helpers are root tooling, and runtime code
+moves only once two ports use it. Rejected: a second template per loader (drift), and qualifying the
+Forge line's names now (would break immutable existing tags and the pack's URLs).
+
+Not yet done: build-host Java 21 selection, loader-isolated work directories and the shared pack-test lease
+(`tools/build-host/`), and NeoForge offline world provisioning (`tools/test-world/*.ps1`); both are
+separate work items.
+
 ## 2026-10-25 - Declarative negative jar checks for compile stubs
 
 CorgiKubeJSCompat needs explicit dependency-package exclusions and absence of agent/mixin

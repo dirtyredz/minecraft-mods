@@ -19,7 +19,7 @@ Two layers of git:
 tools/
   mod-template/{.github/{workflows,actions/setup-mod-build},.ci/scripts,gradle}
   build-host/
-  test-world/{datapack,test}
+  test-world/{datapack,datapacks/1.21.1,test}
   ci-test/
   check-ci-workflows.mjs
 docs/
@@ -30,7 +30,7 @@ docs/
 
 - `tools/mod-template/` - canonical standalone CI workflows, composite action, Node scripts and Gradle helpers.
 - `tools/build-host/` - remote runner and deployment instructions; uses the canonical GameTest verifier.
-- `tools/test-world/` - canonical datapack plus offline world generation, validation and tests.
+- `tools/test-world/` - canonical datapacks (`datapack/` for Forge 1.20.1, `datapacks/1.21.1/` with singular `function/` paths for NeoForge) plus offline Forge world generation, validation and tests.
 - `tools/ci-test/` - root-only release policy and GameTest fixtures (never synced).
 
 Each `mods/<Name>/` is its own repo and declares its own Layout.
@@ -46,8 +46,21 @@ manifest substrings. `entryEquals` maps entry names to exact text (CRLF normaliz
 trimmed), for singleton discovery files. Content substring checks also normalize CRLF.
 Lists may be omitted; supplied values must be non-empty strings. These checks run in the same
 guard as archive isolation. `gametests: true` also requires a `runGameTestServer` task.
-`.ci/mod.json` and release notes stay per mod. The sync list also maps
-`tools/test-world/datapack/` into standalone repos; no parent workspace is needed in CI.
+`.ci/mod.json` and release notes stay per mod. The sync list also maps the profile's test datapack
+into each standalone repo's `tools/test-world/datapack/`; no parent workspace is needed in CI.
+
+**Build profiles.** `tools/mod-template/.ci/build-profiles.json` defines `forge-1.20.1` (the default
+when `.ci/mod.json` has no `profile`) and `neoforge-1.21.1`: Java version, Gradle plugin, loader
+metadata path (and other loaders' metadata to refuse), final archive task (`reobfJar` only on Forge),
+GameTest world packs, test datapack, superseded datapack files and release identity. One JSON feeds
+`.ci/scripts/build-profile.mjs` (CI outputs, branch checks, identities; imported by `release.mjs` and
+`verify.mjs`) and `gradle/build-profile.gradle` (`buildProfile`/`releaseIdentity`, applied by the jar
+guard and GameTest world helper). Both reject a profile whose Minecraft version, loader plugin or Java
+toolchain disagrees with the build. A non-default profile must declare its own `releaseBranch`; the
+setup action's `release: 'true'` input and `release.mjs` refuse any other branch. Legacy Forge keeps
+`v<version>` and `<id>-<mc>-<version>.jar`; NeoForge uses `neoforge-1.21.1-v<version>` and
+`<id>-1.21.1-neoforge-<version>.jar`, ordered only within its own line and never GitHub's latest.
+Port worktrees for standalone mod branches live under `~/projects/.worktrees/<repo>/<branch>`.
 
 The root fast gate is `node --test tools/ci-test/*.test.mjs`,
 `node tools/test-sync-mod-files.mjs`, `tools/sync-mod-files.ps1 -Check -Mod <pilot-path>`,
@@ -75,9 +88,9 @@ profile-specific generation, NBT/region validation and installation. Usage and v
 | **Mod index README** | Human quick-start and the table of mods | `README.md` | add a row when a mod is created |
 | **Workspace docs** | Decisions and traps that span mods | `docs/DECISIONS.md`, `docs/GOTCHAS.md` | add an ADR or gotcha |
 | **Shared mod files** | Canonical Gradle wrapper and git config copied into every mod | `tools/mod-template/` | edit here, then run the sync |
-| **Sync tooling** | Distribute canonical files byte-identical; detect drift | `tools/sync-mod-files.ps1` | add a path to the canonical list |
+| **Sync tooling** | Distribute canonical files byte-identical; select the profile's datapack; retire superseded datapack paths; detect drift | `tools/sync-mod-files.ps1` | add a path to the common list, or a profile field |
 | **build-host test client** | Run long Gradle suites on the remote machine build-host, queued, one at a time | `tools/build-host-test.ps1`, runner + README mirror in `tools/build-host/` | add a mod: create its bare repo on build-host, extend the `-Mod` ValidateSet |
-| **Mod CI templates** | Hosted gates, resolved release manifest and tested publication policy | `tools/mod-template/{.github,.ci/scripts,gradle}`, `tools/ci-test/`, `tools/check-ci-workflows.mjs` | edit canonical files and tests, sync the pilot |
+| **Mod CI templates** | Hosted gates, build profiles, resolved release manifest and tested publication policy | `tools/mod-template/{.github,.ci,.ci/scripts,gradle}`, `tools/ci-test/`, `tools/check-ci-workflows.mjs` | edit canonical files and tests, sync the pilot |
 | **Test-world tooling** | Canonical flat datapack and offline save generation/validation | `tools/test-world/`, `tools/mod-template/gradle/{test-world,gametest-world}.gradle` | share staging and jar exclusions through the world definition |
 | **Repo meta** | How to work here and the multi-repo boundary | `CLAUDE.md`, `.gitignore`, `.gitattributes` | edit when conventions change |
 
