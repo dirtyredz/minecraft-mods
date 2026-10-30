@@ -65,8 +65,20 @@ if ($Mod) {
 
 $drift = 0
 foreach ($targetMod in $mods) {
-    $profile = Get-ModProfile $targetMod.FullName
-    $canonical = @($common) + @(Get-DatapackEntries $profile)
+    $metadataPath = Join-Path $targetMod.FullName '.ci/mod.json'
+    $metadata = if (Test-Path -LiteralPath $metadataPath) { Get-Content -Raw -LiteralPath $metadataPath | ConvertFrom-Json } else { $null }
+    $fork = $metadata.modId -in @('alexsmobs', 'alexscaves', 'iceandfire') -and $metadata.profile -eq 'neoforge-1.21.1' -and $metadata.publishing -eq $false
+    if ($fork) {
+        # Private forks receive verification only, never publishing workflows or build replacements.
+        $sourceRoot = Join-Path $template 'tools/verify'
+        $canonical = @(Get-ChildItem -LiteralPath $sourceRoot -File | Sort-Object Name | ForEach-Object {
+            @{ rel = "tools/verify/$($_.Name)"; src = $_.FullName }
+        })
+        $profile = $null
+    } else {
+        $profile = Get-ModProfile $targetMod.FullName
+        $canonical = @($common) + @(Get-DatapackEntries $profile)
+    }
     foreach ($entry in $canonical) {
         $rel = $entry.rel
         $src = $entry.src

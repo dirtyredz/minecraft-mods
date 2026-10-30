@@ -82,3 +82,7 @@
   inline quoting. Jobs started inside an SSH session die on disconnect unless launched through
   `Win32_Process.Create` (what `run-suite.ps1 -Detach` does). Layout and details:
   `tools/build-host/README.md` (mirrors `G:\mods-ci\README.md`).
+
+- Private fork sync selects alexsmobs/alexscaves/iceandfire, NeoForge 1.21.1 and
+  publishing=false. Run -Check against explicit worktree paths; root worktrees
+  have no nested mods. Other mods still use their existing common/profile files.

@@ -79,6 +79,29 @@ try {
   fs.mkdirSync(path.dirname(path.join(neo, forgePack, plural[0])), {recursive: true});
   fs.writeFileSync(path.join(neo, forgePack, plural[0]), '{}');
   assert(run('-Mod ' + quote(neo) + ' -Check', 1).includes('STALE neo mod/' + forgePack + plural[0]));
+  // Private forks receive verification only; ordinary Forge/NeoForge mods never do.
+  assert(!fs.existsSync(path.join(first, 'tools/verify')));
+  assert(!fs.existsSync(path.join(neo, 'tools/verify')));
+  for (const modId of ['alexsmobs', 'alexscaves', 'iceandfire']) {
+    const fork = path.join(scratch, modId);
+    fs.mkdirSync(path.join(fork, '.ci'), { recursive: true });
+    fs.writeFileSync(path.join(fork, 'build.gradle'), '// private build sentinel');
+    fs.writeFileSync(path.join(fork, '.gitignore'), '# private ignore sentinel');
+    fs.writeFileSync(path.join(fork, '.ci/mod.json'), JSON.stringify({ modId, profile: 'neoforge-1.21.1', publishing: false }));
+    run('-Mod ' + quote(fork), 0);
+    assert.equal(fs.readFileSync(path.join(fork, '.gitignore'), 'utf8'), '# private ignore sentinel');
+    assert.equal(fs.readFileSync(path.join(fork, 'build.gradle'), 'utf8'), '// private build sentinel');
+    assert(!fs.existsSync(path.join(fork, '.github')), 'Private fork received publishing workflows');
+    for (const file of fs.readdirSync(path.join(root, 'tools/mod-template/tools/verify'))) {
+      assert.deepEqual(fs.readFileSync(path.join(fork, 'tools/verify', file)), fs.readFileSync(path.join(root, 'tools/mod-template/tools/verify', file)));
+    }
+    run('-Mod ' + quote(fork) + ' -Check', 0);
+    fs.appendFileSync(path.join(fork, 'tools/verify/id-engine.mjs'), '// drift');
+    assert(run('-Mod ' + quote(fork) + ' -Check', 1).includes('DRIFT'));
+    run('-Mod ' + quote(fork), 0);
+    fs.unlinkSync(path.join(fork, 'tools/verify/jar-utils.mjs'));
+    assert(run('-Mod ' + quote(fork) + ' -Check', 1).includes('DRIFT'));
+  }
   fs.writeFileSync(path.join(neo, '.ci/mod.json'), JSON.stringify({profile: 'fabric-1.21.1'}));
   run('-Mod ' + quote(neo), 1);
   console.log('PASS sync: paths with spaces, selection isolation, explicit source roots, shared CI/world files, drift rejection, multi-target repair, invalid mod rejection, profile-selected datapacks, superseded-path removal, Forge datapack isolation, unknown profile rejection');

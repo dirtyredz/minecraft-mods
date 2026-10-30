@@ -121,3 +121,10 @@ Rejected: a root `apply from:` convention script, because a standalone clone wou
 
 Each mod releases independently and must build when cloned alone. Rejected: one Gradle
 multi-project, which couples releases and breaks standalone clones.
+
+## Private fork verification distribution (2026-10-30)
+
+Use standalone byte-identical copies of the template verification modules, with
+per-mod JSON and rule modules. The three forks are verification-only sync targets;
+do not install common release workflows into them. Preserve static and runtime
+inventory strategies because generated IceAndFire IDs require live registries.

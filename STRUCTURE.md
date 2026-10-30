@@ -98,3 +98,5 @@ profile-specific generation, NBT/region validation and installation. Usage and v
 | **Repo meta** | How to work here and the multi-repo boundary | `CLAUDE.md`, `.gitignore`, `.gitattributes` | edit when conventions change |
 
 _Living doc - refresh with /project-docs when it drifts._
+
+- `tools/mod-template/tools/verify/` — standalone verification engines and shared tests for the three private NeoForge forks only.
