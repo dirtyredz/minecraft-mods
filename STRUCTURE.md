@@ -17,7 +17,9 @@ Two layers of git:
 
 ```text
 tools/
-  mod-template/{.github/{workflows,actions/setup-mod-build},.ci/,gradle}
+  mod-template/
+    {.github/{workflows,actions/setup-mod-build},.ci/,gradle}
+    tools/verify/
   build-host/
   test-world/{datapack,datapacks/1.21.1,test}
   ci-test/
@@ -29,6 +31,7 @@ docs/
 - `docs/` — workspace decisions and gotchas
 
 - `tools/mod-template/` - canonical standalone CI workflows, composite action, Node scripts and Gradle helpers.
+- `tools/mod-template/tools/verify/` - standalone verification engines and shared tests synced only to the three private NeoForge forks.
 - `tools/build-host/` - remote runner and deployment instructions; uses the canonical GameTest verifier.
 - `tools/test-world/` - canonical datapacks (`datapack/` for Forge 1.20.1, `datapacks/1.21.1/` with singular `function/` paths for NeoForge) plus offline Forge world generation, validation and tests.
 - `tools/ci-test/` - root-only release policy and GameTest fixtures (never synced).
@@ -98,5 +101,3 @@ profile-specific generation, NBT/region validation and installation. Usage and v
 | **Repo meta** | How to work here and the multi-repo boundary | `CLAUDE.md`, `.gitignore`, `.gitattributes` | edit when conventions change |
 
 _Living doc - refresh with /project-docs when it drifts._
-
-- `tools/mod-template/tools/verify/` — standalone verification engines and shared tests for the three private NeoForge forks only.
