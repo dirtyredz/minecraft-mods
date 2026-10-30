@@ -34,6 +34,13 @@
 
 - **Never run `runClient` from an agent.** It opens a visible Minecraft window. GameTests
   (`./gradlew runGameTestServer`) are the headless check; the owner verifies client behaviour.
+- **A mixin can apply and still fail JVM verification only on the client.** DRT 0.2.0 injected at
+  JEI's RETURN while JEI had already reused its argument slots, so Mixin found every injection point
+  but emitted a call with `MenuType` where `AbstractContainerMenu` was required. For client mixins,
+  descriptor/source inspection is not a sufficient gate: apply the real Mixin transformer to the
+  exact pinned dependency classes and run ASM bytecode verification headlessly. DRT's
+  `ClientMixinVerificationTest` is the current pilot; template-level reuse is tracked by
+  `dk-22fbb612`.
 - **The first build is slow.** It downloads Minecraft, Forge and a Java 17 toolchain; expect minutes.
   A first ModDevGradle build (`createMinecraftArtifacts`) decompiles and recompiles 1.21.1: about 17 minutes.
 - **Release jars are reobfuscated on Forge only** (`reobfJar`, wired via `jar.finalizedBy`). The `-dev` or
