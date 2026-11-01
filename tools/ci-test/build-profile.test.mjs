@@ -38,6 +38,19 @@ test('NeoForge 1.21.1 uses Java 21, the plain jar, neoforge.mods.toml and loader
   checkGradleProperties(neo, neoProperties);
 });
 
+test('NeoForge as the main line (post-cutover) is the repository latest and releases from main', () => {
+  const main = resolveProfile({profile: 'neoforge-1.21.1', releaseBranch: 'main'}, table);
+  assert.equal(main.repositoryLatest, true);
+  assert.equal(main.identity, 'qualified');
+  assert.deepEqual(ciOutputs(main, 'main'), {profile: 'neoforge-1.21.1', java: '21', 'release-branch': 'main', 'cache-write': 'true'});
+  checkReleaseBranch(main, 'main');
+  assert.throws(() => checkReleaseBranch(main, 'forge-1.20.1'), /only from main/);
+  // The frozen Forge line keeps its historical v<version> tags when released from its own branch.
+  const frozen = resolveProfile({releaseBranch: 'forge-1.20.1'}, table);
+  assert.equal(releaseIdentity(frozen, 'roundwood', '0.13.3').tag, 'v0.13.3');
+  assert.equal(ciOutputs(frozen, 'forge-1.20.1')['cache-write'], 'true');
+});
+
 test('inconsistent Minecraft, loader and branch declarations are rejected', () => {
   const neo = resolveProfile({profile: 'neoforge-1.21.1', releaseBranch: 'neoforge-1.21.1'}, table);
   const forge = resolveProfile({}, table);

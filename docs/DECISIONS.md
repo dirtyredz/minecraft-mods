@@ -2,6 +2,21 @@
 
 Newest first.
 
+## 2026-11-01 - NeoForge 1.21.1 cutover: main is NeoForge, Forge frozen at forge-1.20.1
+
+Owner-authorized for DankRecipeTransfer, FlatWorldFix and Roundwood: the Forge tip became the local
+`forge-1.20.1` branch (old main: DankRecipeTransfer 233d9fd, FlatWorldFix f872a37, Roundwood 4a3bdfb) and
+`main` fast-forwarded to `neoforge-1.21.1`. Forge is frozen; existing Forge releases and the Evil Eye
+pack's last Forge builds are untouched. Profile selection stays per mod (`.ci/mod.json`), not by branch
+name: the table default is still Forge so un-migrated mods build as before. The resolver change: a
+non-default profile must still declare `releaseBranch` explicitly, and one that declares `main` is that
+repository's latest (`repositoryLatest` is derived as profile flag OR releaseBranch==='main'); NeoForge
+mods now declare `releaseBranch: main`. Cache-write and release-branch checks follow unchanged
+(`main` + the declared branch). A Forge hotfix from `forge-1.20.1` keeps its own frozen tooling copy and
+`v<version>` tags. `neoforge-1.21.1` is kept as a local alias for now (still checked out by linked worktrees);
+retire it, locally and on origin, at push time. Forks (AlexsCaves, AlexsMobs, IceAndFire, ArsInstrumentum)
+stay on their own `neoforge-1.21.1` branches.
+
 ## 2026-10-29 - Loader/Minecraft build profiles for the NeoForge 1.21.1 programme
 
 Each port lives on a long-lived `neoforge-1.21.1` branch of its standalone repo; `main` stays Forge
