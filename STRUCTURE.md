@@ -64,7 +64,7 @@ Gradle additionally checks the selected loader plugin and Java toolchain. A non-
 declare its own `releaseBranch`; the
 setup action's `release: 'true'` input and `release.mjs` refuse any other branch. Legacy Forge keeps
 `v<version>` and `<id>-<mc>-<version>.jar`; NeoForge uses `neoforge-1.21.1-v<version>` and
-`<id>-1.21.1-neoforge-<version>.jar`, ordered only within its own line and never GitHub's latest.
+`<id>-1.21.1-neoforge-<version>.jar`, ordered only within its own line; the profile releasing from `main` is the repository's latest, other lines never are.
 Port worktrees for standalone mod branches live under `~/projects/.worktrees/<repo>/<branch>`.
 
 The root fast gate is `node --test tools/ci-test/*.test.mjs`,

@@ -30,7 +30,7 @@ test('NeoForge 1.21.1 uses Java 21, the plain jar, neoforge.mods.toml and loader
   // NeoForge 21.1 serves non-pack mods' data through one combined "mod_data" pack (ResourcePackLoader.MOD_DATA_ID).
   assert.deepEqual(neo.modDataPacks, ['mod_data']);
   assert.deepEqual(neo.forbiddenMetadata, ['META-INF/mods.toml']);
-  assert.equal(neo.repositoryLatest, false);
+  assert.equal(neo.repositoryLatest, false); // released from a non-main branch
   assert.deepEqual(releaseIdentity(neo, 'dank_recipe_transfer', '0.2.0'),
     {tag: 'neoforge-1.21.1-v0.2.0', jarFilename: 'dank_recipe_transfer-1.21.1-neoforge-0.2.0.jar'});
   assert.deepEqual(ciOutputs(neo, 'neoforge-1.21.1'), {profile: 'neoforge-1.21.1', java: '21',
@@ -48,6 +48,9 @@ test('NeoForge as the main line (post-cutover) is the repository latest and rele
   // The frozen Forge line keeps its historical v<version> tags when released from its own branch.
   const frozen = resolveProfile({releaseBranch: 'forge-1.20.1'}, table);
   assert.equal(releaseIdentity(frozen, 'roundwood', '0.13.3').tag, 'v0.13.3');
+  assert.equal(frozen.repositoryLatest, false);
+  // An unmigrated mod (default Forge profile on main) stays the repository's latest.
+  assert.equal(resolveProfile({}, table).repositoryLatest, true);
   assert.equal(ciOutputs(frozen, 'forge-1.20.1')['cache-write'], 'true');
 });
 
