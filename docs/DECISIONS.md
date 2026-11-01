@@ -6,15 +6,14 @@ Newest first.
 
 Owner-authorized for DankRecipeTransfer, FlatWorldFix and Roundwood: the Forge tip became the local
 `forge-1.20.1` branch (old main: DankRecipeTransfer 233d9fd, FlatWorldFix f872a37, Roundwood 4a3bdfb) and
-`main` fast-forwarded to `neoforge-1.21.1`. Forge is frozen and not releasable (a future Forge hotfix would first need a commit on `forge-1.20.1` setting
+`main` fast-forwarded to `neoforge-1.21.1`. Forge is frozen and not releasable (a future Forge hotfix would first need a commit on `forge-1.20.1` that syncs the current `.ci` tooling (resolver + `build-profiles.json`, so it cannot take "latest") and sets
 `releaseBranch: forge-1.20.1`); existing Forge releases and the Evil Eye
 pack's last Forge builds are untouched. Profile selection stays per mod (`.ci/mod.json`), not by branch
 name: the table default is still Forge so un-migrated mods build as before. The resolver change: a
 non-default profile must still declare `releaseBranch` explicitly, and the profile releasing from `main` is that
 repository's latest (`repositoryLatest` derives only from `releaseBranch === 'main'`; the per-profile flag is gone); NeoForge
 mods now declare `releaseBranch: main`. Cache-write and release-branch checks follow unchanged
-(`main` + the declared branch). A Forge hotfix from `forge-1.20.1` keeps its own frozen tooling copy and
-`v<version>` tags. `neoforge-1.21.1` is kept as a local alias for now (still checked out by linked worktrees);
+(`main` + the declared branch). Historical Forge `v<version>` tags are untouched. `neoforge-1.21.1` is kept as a local alias for now (still checked out by linked worktrees);
 retire it, locally and on origin, at push time. Forks (AlexsCaves, AlexsMobs, IceAndFire, ArsInstrumentum)
 stay on their own `neoforge-1.21.1` branches.
 
