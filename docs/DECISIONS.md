@@ -2,6 +2,21 @@
 
 Newest first.
 
+## 2026-11-01 - Owned-mod consolidation: Tweaks, Client, Essentials
+
+The Evil Eye pack replaces about 35 small gameplay, presentation and compatibility mods with three owned
+mods, each its own standalone repo: **EvilEyeTweaks** (`evileye_tweaks`: server-authoritative gameplay,
+inventory transactions, small compat adapters), **EvilEyeClient** (`evileye_client`: HUD, screens,
+controls, appearance) and **EvilEyeEssentials** (`evileye_essentials`: commands, permissions, persistent
+player/server state, kept apart so durable-data schemas never ride in an ordinary tweak release). Each
+feature is its own package with its own mixin package/config; no central tick handler or "tweak
+manager". Upstream jars are mostly All Rights Reserved: behaviour is reimplemented from observation,
+never copied, and each mod records the exact upstream evidence in `docs/upstream-contracts.md`. Waves
+ship independently; wave 1 (EvilEyeTweaks 0.2.0) replaces Fuel Goes Here and Double Doors, and with them
+Collective. DankRecipeTransfer, FlatWorldFix, Roundwood and the content forks stay separate. The RedzCore
+rule is unchanged: shared build tooling is not shared runtime code, so no RedzCore dependency until two
+mods actually share code.
+
 ## 2026-11-01 - NeoForge 1.21.1 cutover: main is NeoForge, Forge frozen at forge-1.20.1
 
 Owner-authorized for DankRecipeTransfer, FlatWorldFix and Roundwood: the Forge tip became the local
