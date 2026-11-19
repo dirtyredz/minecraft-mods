@@ -35,11 +35,11 @@ and never lists a nested repo's internals.
 - **Versioning:** `mod_version` in the mod's `gradle.properties` only.
 - **CI releases:** pushes run hosted checks only. After green main CI, the agent dispatches
   `release.yml`: verify, GameTests, build, draft, SHA-256 readback, publish. Commit versioned notes;
-  the pack consumes `.pw.toml`. The owner authorizes dispatch, never publishes by hand.
+  the pack consumes `.pw.toml`. Ordinary release dispatch needs no owner ask (global rules); never publish by hand.
 - Never commit `build/`, `run/` or jars.
 - **Job artifacts** (dispatch prompts, plans, previews, logs, owner screenshots) go in
-  `~/projects/artifacts/minecraft-mods/jobs/<YYYY-MM-DD-task>/`, never in this repo.
-  Jobs before 2026-10-21 are under `artifacts/evil-eye-pack/jobs/`.
+  `~/.local-state/minecraft-mods/artifacts/jobs/<YYYY-MM-DD-task>/` (never in this repo or `projects/`).
+  Older jobs remain under `~/projects/artifacts/minecraft-mods/jobs/` and `artifacts/evil-eye-pack/jobs/`; do not add new ones there.
 
 ## Owner preferences (workspace-wide)
 
@@ -87,4 +87,4 @@ preferences are recorded, not the Evil Eye pack repo (which only consumes jars).
   most ONE full-pack boot (~9 min each). Never plan repeated full-pack boots, timing samples or
   multi-scenario runtime proofs; the pack and the owner's play are the integration test. Cut an
   over-sized verification plan from another session rather than passing it through.
-- Sole dev, no pull requests: merge straight to `main`. Pushes and reviews need the owner's go-ahead.
+- Sole dev, no pull requests: merge straight to `main`. Claude owns the push (reviews go through Skippy/the owner per the global rules); no per-push owner ask.
