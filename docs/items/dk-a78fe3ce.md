@@ -2,8 +2,8 @@
 id: dk-a78fe3ce
 type: feature
 created: 2026-10-24
-status: todo
-since: 2026-10-24
+status: dropped
+since: 2026-12-10
 area:
 priority: P1
 rank: n

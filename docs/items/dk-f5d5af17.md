@@ -2,8 +2,8 @@
 id: dk-f5d5af17
 type: feature
 created: 2026-10-24
-status: todo
-since: 2026-10-24
+status: dropped
+since: 2026-12-10
 area:
 priority: P2
 rank: n
